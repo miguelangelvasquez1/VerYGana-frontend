@@ -160,14 +160,14 @@ const STATUS_CONFIG: Record<
     },
 
     ACTIVE: {
-        label: "Activa",
+        label: "Activo",
         badge:
             "bg-emerald-50 text-emerald-700 border-emerald-200",
         dot: "bg-emerald-500 animate-pulse",
     },
 
     CLOSED: {
-        label: "Cerrada",
+        label: "Cerrado",
         badge:
             "bg-rose-50 text-rose-700 border-rose-200",
         dot: "bg-rose-500",
@@ -181,21 +181,21 @@ const STATUS_CONFIG: Record<
     },
 
     DRAWING: {
-        label: "En Sorteo",
+        label: "Eligiendo ganador",
         badge:
             "bg-amber-50 text-amber-700 border-amber-200",
         dot: "bg-amber-500 animate-ping",
     },
 
     COMPLETED: {
-        label: "Completada",
+        label: "Completado",
         badge:
             "bg-blue-50 text-blue-700 border-blue-200",
         dot: "bg-blue-500",
     },
 
     CANCELLED: {
-        label: "Cancelada",
+        label: "Cancelado",
         badge:
             "bg-slate-100 text-slate-600 border-slate-200",
         dot: "bg-slate-400",
@@ -270,8 +270,7 @@ export default function RaffleDetailCard({
        ======================================================== */
 
     const handleAction = async <T,>(
-        action: () => Promise<T>,
-        successMessage?: string
+        action: () => Promise<T>
     ): Promise<T | undefined> => {
         setIsLoading(true);
         setErrorMessage(null);
@@ -279,17 +278,10 @@ export default function RaffleDetailCard({
         try {
             const result = await action();
 
-            // Si hay mensaje de éxito, mostrarlo (puedes usar toast)
-            if (successMessage) {
-                console.log('✅', successMessage);
-                // toast.success(successMessage); // Descomenta si usas toast
-            }
-
             return result;
         } catch (err) {
             const friendlyMessage = getFriendlyErrorMessage(err);
             setErrorMessage(friendlyMessage);
-            console.error('❌ Error en acción:', err);
             throw err;
         } finally {
             setIsLoading(false);
@@ -330,8 +322,7 @@ export default function RaffleDetailCard({
                 case "activate":
                     if (onActivate) {
                         await handleAction(
-                            () => onActivate(raffle.id),
-                            '¡Rifa activada exitosamente!'
+                            () => onActivate(raffle.id)
                         );
                     }
                     break;
@@ -339,8 +330,7 @@ export default function RaffleDetailCard({
                 case "close":
                     if (onCloseRaffle) {
                         await handleAction(
-                            () => onCloseRaffle(raffle.id),
-                            'Rifa cerrada correctamente.'
+                            () => onCloseRaffle(raffle.id)
                         );
                     }
                     break;
@@ -348,8 +338,7 @@ export default function RaffleDetailCard({
                 case "cancel":
                     if (onCancel) {
                         await handleAction(
-                            () => onCancel(raffle.id),
-                            'Rifa cancelada correctamente.'
+                            () => onCancel(raffle.id)
                         );
                     }
                     break;
@@ -357,8 +346,7 @@ export default function RaffleDetailCard({
                 case "delete":
                     if (onDelete) {
                         await handleAction(
-                            () => onDelete(raffle.id),
-                            'Rifa eliminada permanentemente.'
+                            () => onDelete(raffle.id)
                         );
                     }
                     break;
@@ -366,8 +354,7 @@ export default function RaffleDetailCard({
                 case "verify":
                     if (onVerify) {
                         await handleAction(
-                            () => onVerify(raffle.id),
-                            'Sorteo verificado correctamente.'
+                            () => onVerify(raffle.id)
                         );
                     }
                     break;
@@ -403,7 +390,8 @@ export default function RaffleDetailCard({
             border
             border-slate-100
             shadow-xl/5
-            p-6
+            p-4
+            sm:p-6
             md:p-8
             space-y-8
             relative
@@ -423,7 +411,7 @@ export default function RaffleDetailCard({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="
+                        className="tap 
                             inline-flex
                             items-center
                             gap-2
@@ -443,7 +431,7 @@ export default function RaffleDetailCard({
                     >
                         <ArrowLeft className="w-4 h-4" />
 
-                        Volver a las rifas
+                        Volver a los sorteos
                     </button>
                 </div>
             )}
@@ -700,7 +688,7 @@ export default function RaffleDetailCard({
                             disabled={datesNeedUpdate || isLoading}
                             title={
                                 datesNeedUpdate
-                                    ? "Actualiza las fechas de la rifa antes de reactivarla"
+                                    ? "Actualiza las fechas del sorteo antes de reactivarlo"
                                     : undefined
                             }
                             onClick={() =>
@@ -747,8 +735,8 @@ export default function RaffleDetailCard({
                     " />
 
                     <p className="leading-relaxed">
-                        Esta rifa superó la fecha de sorteo
-                        sin ejecutarse. Actualiza las fechas
+                        Este sorteo pasó su fecha
+                        sin elegir ganador. Actualiza las fechas
                         con el botón{" "}
                         <strong className="
                             font-semibold
@@ -803,7 +791,7 @@ export default function RaffleDetailCard({
                     <button
                         type="button"
                         onClick={() => setErrorMessage(null)}
-                        className="
+                        className="tap 
                             shrink-0
                             text-rose-400
                             hover:text-rose-600
@@ -908,14 +896,14 @@ export default function RaffleDetailCard({
 
                 description={
                     confirmAction === "activate"
-                        ? "La rifa pasará a estado ACTIVA. Asegúrate de que las fechas y la configuración sean correctas antes de continuar."
+                        ? "El sorteo pasará a estado ACTIVO. Asegúrate de que las fechas y la configuración sean correctas antes de continuar."
                         : confirmAction === "close"
-                            ? "La rifa pasará a estado CERRADA. Esta acción finalizará el período activo de la rifa."
+                            ? "El sorteo pasará a estado CERRADO. Esta acción finalizará el período activo del sorteo."
                             : confirmAction === "delete"
-                                ? "Esta acción eliminará permanentemente la rifa. Esta operación no se puede deshacer."
+                                ? "Esta acción eliminará permanentemente el sorteo. Esta operación no se puede deshacer."
                                 : confirmAction === "verify"
                                     ? "Se verificará la integridad de la información asociada al sorteo."
-                                    : "La rifa pasará a estado CANCELADA. Esta acción interrumpirá el flujo normal de la rifa."
+                                    : "El sorteo pasará a estado CANCELADO. Esta acción interrumpirá el flujo normal del sorteo."
                 }
 
                 variant={
@@ -929,9 +917,9 @@ export default function RaffleDetailCard({
                     confirmAction === "delete"
                         ? "Eliminar"
                         : confirmAction === "cancel"
-                            ? "Cancelar rifa"
+                            ? "Cancelar sorteo"
                             : confirmAction === "close"
-                                ? "Cerrar rifa"
+                                ? "Cerrar sorteo"
                                 : confirmAction === "activate"
                                     ? "Activar"
                                     : "Verificar"
@@ -975,7 +963,7 @@ export default function RaffleDetailCard({
                         relative
                         shadow-2xl
                         overflow-hidden
-                        max-h-[90vh]
+                        max-h-[90dvh]
                         flex
                         flex-col
                         border
@@ -990,7 +978,7 @@ export default function RaffleDetailCard({
                             onClick={() =>
                                 setIsEditOpen(false)
                             }
-                            className="
+                            className="tap-icon 
                                 cursor-pointer
                                 absolute
                                 top-4
@@ -1024,8 +1012,7 @@ export default function RaffleDetailCard({
                             onSubmit={async (data) => {
                                 try {
                                     await handleAction(
-                                        () => onUpdate(raffle.id, data),
-                                        'Rifa actualizada correctamente.'
+                                        () => onUpdate(raffle.id, data)
                                     );
                                     setIsEditOpen(false);
                                 } catch (error) {
@@ -1063,7 +1050,7 @@ function TabButton({
         <button
             type="button"
             onClick={() => onChange(value)}
-            className={`
+            className={`tap 
                 flex-1
                 min-w-[120px]
                 cursor-pointer
@@ -1102,7 +1089,7 @@ function EditButton({
         <button
             type="button"
             onClick={onClick}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1147,7 +1134,7 @@ function ActivateButton({
             onClick={onClick}
             disabled={disabled}
             title={title}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1190,7 +1177,7 @@ function CloseButton({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1229,7 +1216,7 @@ function CancelButton({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1269,7 +1256,7 @@ function DeleteButton({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1312,7 +1299,7 @@ function VerifyButton({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1351,7 +1338,7 @@ function StatisticsButton({
             type="button"
             onClick={onClick}
             disabled={disabled}
-            className="
+            className="tap 
                 inline-flex
                 items-center
                 gap-2
@@ -1695,7 +1682,7 @@ function DetailRow({
                     {icon}
                 </span>
 
-                <span className="
+                <span title={label} className="
                     text-slate-500
                     text-xs
                     md:text-sm
@@ -1752,7 +1739,7 @@ function PrizesTab({
                     font-medium
                 ">
                     No hay premios configurados
-                    para esta rifa.
+                    para este sorteo.
                 </p>
             </div>
         );
@@ -2402,7 +2389,7 @@ function DrawTab({
                     overflow-y-auto
                 ">
                     {raffle.termsAndConditions ||
-                        "No se han estipulado términos y condiciones especiales para esta rifa."}
+                        "No se han estipulado términos y condiciones especiales para este sorteo."}
                 </div>
             </div>
         </div>
