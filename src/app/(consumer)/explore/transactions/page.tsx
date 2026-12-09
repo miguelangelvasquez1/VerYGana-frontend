@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useKeyTransactions } from '@/hooks/useTransactions';
 import KeyTransactionStats from '@/components/transactions/KeyTransactionStats';
@@ -19,7 +19,7 @@ const CATEGORY_TYPE: Record<string, KeyTransactionType> = {
   connectivity: KeyTransactionType.DEBIT_CONNECTION_RECHARGE,
 };
 
-const WalletHistoryPage = () => {
+const WalletHistoryContent = () => {
     const { transactions, stats, totalPages, loading, filters, setFilters } = useKeyTransactions();
     const searchParams = useSearchParams();
 
@@ -60,5 +60,12 @@ const WalletHistoryPage = () => {
         </div>
     );
 };
+
+// useSearchParams exige un límite de Suspense para que `next build` pueda prerenderizar la página.
+const WalletHistoryPage = () => (
+    <Suspense fallback={null}>
+        <WalletHistoryContent />
+    </Suspense>
+);
 
 export default WalletHistoryPage;

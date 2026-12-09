@@ -101,7 +101,7 @@ export function RequestQueue({ status, page }: { status: RequestQueueStatus; pag
       ) : (
         <>
           <Ledger>
-            <LedgerTable>
+            <LedgerTable label="Cola de solicitudes">
               <LedgerHead>
                 <ThSpine />
                 <Th>{U.columnCompany}</Th>

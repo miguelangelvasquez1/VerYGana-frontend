@@ -61,7 +61,7 @@ export function CaseRequestsTab({ commercialPublicId }: { commercialPublicId: st
     <div className="space-y-3">
       {newRequestButton}
       <Ledger>
-        <LedgerTable>
+        <LedgerTable label="Solicitudes del caso">
           <LedgerHead>
             <Th>{T.columnType}</Th>
             <Th>{T.columnStatus}</Th>

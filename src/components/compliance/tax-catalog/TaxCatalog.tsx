@@ -121,7 +121,7 @@ export function TaxCatalog({ tab }: { tab: TaxCatalogType }) {
           </div>
         ) : (
           <Ledger>
-            <LedgerTable>
+            <LedgerTable label="Catálogo tributario">
               <LedgerHead>
                 <Th>{U.catalogCode}</Th>
                 <Th>{U.catalogLabel}</Th>
