@@ -99,4 +99,7 @@ export interface FilterProductsParams {
   page?: number;
   sortBy?: string;
   sortDirection?: string;
+  /** `true`: no manda sortBy/sortDirection aunque falten (ver filterProducts en ProductService) —
+   * para vitrinas que no deben imponer un orden propio, solo mostrar lo que el backend ya trae. */
+  noDefaultSort?: boolean;
 }

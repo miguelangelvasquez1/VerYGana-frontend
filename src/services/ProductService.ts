@@ -109,8 +109,10 @@ export const filterProducts = async (
       minRating: params.minRating,
       maxPrice: params.maxPrice,
       page: params.page ?? 0,
-      sortBy: params.sortBy ?? 'createdAt',
-      sortDirection: params.sortDirection ?? 'DESC'
+      // noDefaultSort: no se manda sortBy/sortDirection (axios quita los params undefined),
+      // así el backend responde en su propio orden por defecto en vez del nuestro.
+      sortBy: params.noDefaultSort ? params.sortBy : params.sortBy ?? 'createdAt',
+      sortDirection: params.noDefaultSort ? params.sortDirection : params.sortDirection ?? 'DESC'
     }
   });
   return response.data;

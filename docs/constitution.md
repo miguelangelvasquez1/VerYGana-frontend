@@ -88,9 +88,9 @@ se leen con `git show e7226e6:specs/<carpeta>/spec.md` (ver "Flujo de trabajo co
   middleware corra en todas las rutas
   (<https://nextjs.org/docs/15/app/guides/authentication>). Aquí el `matcher` lista solo las
   rutas protegidas porque el front mezcla páginas públicas y por rol, y el middleware solo actúa
-  con `MIDDLEWARE=ACTIVE`. Consecuencia conocida: las páginas de consumidor que no están en el
-  `matcher` no tienen protección de middleware; están rotuladas `UNPROTECTED_PENDING` en
-  `routeAccess.ts` a la espera de la decisión D-7 de la spec 010.
+  con `MIDDLEWARE=ACTIVE`. La decisión D-7 de la spec 010 ya se tomó: las páginas de consumidor
+  con dato personal o de compra exigen `ROLE_CONSUMER` (en `ROLE_RULES` de `routeAccess.ts`); las
+  de catálogo (navegables sin sesión) están en `PUBLIC`. `UNPROTECTED_PENDING` queda vacía.
 
 ### P-5 · El middleware no es la única defensa
 

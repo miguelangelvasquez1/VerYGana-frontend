@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle, ChevronLeft, ChevronRight, Gift, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Gift, Loader2, RefreshCw, Trophy } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyRecognitions } from '@/hooks/recognitions/useRecognitions';
 import { getRoleHomePath } from '@/lib/auth/roleRedirect';
 import { parseRecognitionError } from '@/utils/recognitions';
 import ConsumerRecognitionCard from '@/components/consumer/recognitions/ConsumerRecognitionCard';
+import SectionBanner from '@/components/consumer/profile/SectionBanner';
+import EmptyState from '@/components/consumer/profile/EmptyState';
 
 // "Mis reconocimientos": regalos que VERYGANA le otorgó al usuario. Separado
 // de "Mis compras" (estos regalos no aparecen en GET /purchases).
@@ -30,30 +32,14 @@ const MyRecognitionsPage = () => {
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] pb-24 lg:pb-0">
-      {/* HERO */}
-      <header className="relative overflow-hidden bg-linear-to-r from-admin-navy via-admin-midnight to-admin-navy text-white">
-        <div className="pointer-events-none absolute -top-10 -right-10 h-56 w-56 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-12 -left-8 h-44 w-44 rounded-full bg-white/5" />
+      <SectionBanner
+        icon={Trophy}
+        breadcrumb="Mi perfil · Recompensas"
+        title="Mis reconocimientos"
+        description="Productos que VERYGANA adquirió para ti por tu actividad en la plataforma. No pagas dinero ni llaves."
+      />
 
-        <div className="relative mx-auto max-w-4xl px-4 pb-14 pt-10 sm:px-6 lg:px-8">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white">
-            <Gift className="h-3.5 w-3.5 text-admin-yellow" />
-            Regalos de VERYGANA
-          </div>
-          <h1 className="mb-2 text-3xl font-extrabold tracking-tight sm:text-4xl">Mis reconocimientos</h1>
-          <p className="max-w-md text-sm text-white/70">
-            Productos que VERYGANA adquirió para ti por tu actividad en la plataforma. No pagas dinero ni llaves.
-          </p>
-        </div>
-
-        <div className="absolute bottom-0 left-0 right-0">
-          <svg viewBox="0 0 1440 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 40 C360 0 1080 0 1440 40 L1440 40 L0 40 Z" fill="#f4f7fb" />
-          </svg>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
+      <main className="px-4 py-6 sm:px-6 lg:px-8">
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-gray-400">
             <Loader2 className="h-8 w-8 animate-spin text-admin-midnight" />
@@ -72,15 +58,11 @@ const MyRecognitionsPage = () => {
             </button>
           </div>
         ) : recognitions.length === 0 ? (
-          <div className="py-20 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100">
-              <Gift className="h-8 w-8 text-gray-300" />
-            </div>
-            <p className="font-semibold text-gray-500">Aún no tienes reconocimientos</p>
-            <p className="mt-1 text-sm text-gray-400">
-              Cuando VERYGANA te otorgue un reconocimiento, aparecerá aquí.
-            </p>
-          </div>
+          <EmptyState
+            icon={Gift}
+            title="Aún no tienes reconocimientos"
+            description="Cuando VERYGANA te otorgue un reconocimiento, aparecerá aquí."
+          />
         ) : (
           <>
             <div className="flex flex-col gap-4">

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { useSession } from 'next-auth/react';
 import { useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { Facebook, Link2, Mail, MessageCircle, Play, Twitter } from 'lucide-react';
+import { Facebook, Link2, Mail, MessageCircle, Play, Sparkles, Twitter } from 'lucide-react';
 import VideoControls from './VideoControls';
 import { useAdFlow } from '@/hooks/ads/useAdFlow';
 import { adService } from '@/services/adService';
@@ -426,13 +426,17 @@ export default function VideoAdPlayer({ onXpReward, ambientContainer }: Props) {
 
   if (!currentAd) {
     return (
-      <div className="flex justify-center items-center w-full h-full">
-        <div className="text-center text-white p-6">
-          <p className="text-xl mb-4">No hay más anuncios disponibles</p>
+      <div className="flex w-full h-full items-center justify-center p-4">
+        <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[0.04] p-8 text-center backdrop-blur-md sm:p-12">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#00B4D8] to-[#0096C7] shadow-lg shadow-cyan-500/30">
+            <Sparkles className="h-7 w-7 text-white" strokeWidth={2} />
+          </div>
+          <p className="mb-2 text-xl font-bold text-white">No hay más anuncios disponibles</p>
+          <p className="mb-6 text-sm text-white/60">Pronto tendremos nuevas campañas para que sigas ganando puntos.</p>
           <button
             onClick={retryAdFlow}
             disabled={isLoadingNext}
-            className="px-6 py-3 bg-[#03548C] text-white rounded-full font-bold cursor-pointer hover:bg-[#024270] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="rounded-full bg-[#03548C] px-6 py-3 font-bold text-white transition-colors hover:bg-[#024270] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
             {isLoadingNext ? 'Buscando...' : 'Reintentar'}
           </button>

@@ -1,4 +1,4 @@
-// Las 30 páginas del alcance de la spec 012, con la URL que se abre en las pruebas de navegador.
+// Las 29 páginas del alcance de la spec 012, con la URL que se abre en las pruebas de navegador.
 // Los ids salen de los fixtures de `e2e/fixtures/api` (rifa 1, producto 1, comercial, compra 1...).
 // El id reservado 999 hace que la API simulada responda 500 (estado de error).
 
@@ -49,7 +49,6 @@ export const PAGES: ScopePage[] = [
     session: true,
     errorApi: [],
   },
-  { route: '/plans/mobile-plans', url: '/plans/mobile-plans', session: true, errorApi: [] },
   { route: '/products', url: '/products', session: true, errorApi: ['**/products/filter*'] },
   { route: '/products/[id]', url: '/products/1', session: true, errorApi: [], errorUrl: '/products/999' },
   { route: '/purchases/[id]/confirmation', url: '/purchases/1/confirmation', session: true, errorApi: [] },

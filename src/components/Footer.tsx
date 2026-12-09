@@ -2,33 +2,38 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  HeartHandshake,
-  Home,
-  Mail,
-  MapPin,
-  Megaphone,
-  ShoppingCart,
-  Smartphone,
-  Ticket,
-} from "lucide-react";
+import { usePathname } from "next/navigation";
+import { HeartHandshake, Mail, MapPin } from "lucide-react";
+import { BUTTON_SIZE, BUTTON_RADIUS, BUTTON_FONT } from "@/components/ui/buttonScale";
+import { NAV_ITEMS } from "@/components/bars/navItems";
 
-// Enlaces del pie. Los que piden sesión no se muestran a un visitante (`guest`), que no debe salir hacia
-// páginas protegidas (spec 012, D-12).
+// Subconjunto de la fuente única de navegación, para no saturar la columna del pie: nombres,
+// orden e íconos salen de ahí (antes este archivo tenía su propio arreglo, con "Marketplace"
+// en vez de "Productos" y un orden distinto al del navbar). Inicio usa "/" en vez de "/home"
+// porque el pie también lo ven visitantes sin sesión (`guest`).
+const FOOTER_NAV_HREFS = ['/home', '/raffles', '/products', '/ads'] as const;
+
+const footerNavItems = FOOTER_NAV_HREFS.map((href) => {
+  const item = NAV_ITEMS.find((n) => n.href === href)!;
+  return { ...item, href: href === '/home' ? '/' : href, needsSession: href !== '/home' };
+});
+
+// "Historias de Impacto" no es uno de los 7 ítems oficiales de navegación — es propio del pie,
+// así que se mantiene aparte, al final.
 const FOOTER_LINKS = [
-  { href: '/', label: 'Inicio', Icon: Home, needsSession: false },
-  { href: '/raffles', label: 'Rifas', Icon: Ticket, needsSession: true },
-  { href: '/products', label: 'Marketplace', Icon: ShoppingCart, needsSession: true },
-  { href: '/plans/mobile-plans', label: 'Recargas', Icon: Smartphone, needsSession: true },
-  { href: '/ads', label: 'Anuncios', Icon: Megaphone, needsSession: true },
+  ...footerNavItems,
   { href: '/forum', label: 'Historias de Impacto', Icon: HeartHandshake, needsSession: true },
-] as const;
+];
 
 // En celular cada enlace mide 44 px de alto (py-3); desde `md:` queda con el aspecto de siempre.
+// Fuente sans del cuerpo del sitio (IBM Plex Sans), no la ancha de los títulos (ver globals.css:
+// `body` hereda Days One por defecto).
+const BODY_FONT = 'font-[family-name:var(--font-plex-sans)]';
 const LINK_CLASS =
-  'flex min-h-11 items-center gap-2 py-3 text-gray-300 transition duration-200 hover:translate-x-1 hover:text-white active:text-white md:min-h-0 md:py-0';
+  `flex min-h-11 items-center gap-2 py-3 text-gray-300 transition duration-200 hover:translate-x-1 hover:text-white active:text-white md:min-h-0 md:py-0 ${BODY_FONT}`;
 
 export default function Footer({ guest = false }: { guest?: boolean }) {
+  const pathname = usePathname();
   const links = FOOTER_LINKS.filter((link) => !(guest && link.needsSession));
 
   return (
@@ -37,10 +42,10 @@ export default function Footer({ guest = false }: { guest?: boolean }) {
         {/* Company Info */}
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
-            <Image src="/logos/logoDorado.png" alt="VeryGana Logo" width={52} height={52} className="object-contain" />
-            <h3 className="text-xl font-bold">VerYGana</h3>
+            <Image src="/logos/logoDorado.png" alt="VERyGANA" width={52} height={52} className="object-contain" />
+            <h3 className="text-xl font-bold">VERyGANA</h3>
           </div>
-          <p className="max-w-sm text-sm leading-relaxed text-gray-300">
+          <p className={`max-w-sm text-sm leading-relaxed text-gray-300 ${BODY_FONT}`}>
             Tu plataforma integral donde puedes participar en rifas emocionantes, comprar productos increíbles,
             recargar tu celular y descubrir historias de impacto social en nuestra comunidad.
           </p>
@@ -48,11 +53,11 @@ export default function Footer({ guest = false }: { guest?: boolean }) {
 
         {/* Quick Links */}
         <div>
-          <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-[#1EA5BD]">Navegación</h4>
+          <h4 className={`mb-4 text-sm font-semibold uppercase tracking-wider text-[#1EA5BD] ${BODY_FONT}`}>Navegación</h4>
           <ul className="space-y-1 text-sm md:space-y-2.5">
             {links.map(({ href, label, Icon }) => (
               <li key={href}>
-                <Link href={href} className={LINK_CLASS}><Icon size={15} />{label}</Link>
+                <Link href={href} aria-current={pathname === href ? 'page' : undefined} className={LINK_CLASS}><Icon size={15} />{label}</Link>
               </li>
             ))}
           </ul>
@@ -60,16 +65,21 @@ export default function Footer({ guest = false }: { guest?: boolean }) {
 
         {/* Social Media & Contact */}
         <div>
-          <h4 className="mb-4 text-sm font-semibold uppercase tracking-wider text-[#1EA5BD]">Contacto</h4>
-          <div className="space-y-3 text-sm text-gray-300">
-            <p className="flex items-center gap-2"><Mail size={15} className="shrink-0 text-[#1EA5BD]" />soporte@VerYGana.com</p>
-            <p className="flex items-center gap-2 text-xs text-gray-400"><MapPin size={15} className="shrink-0 text-[#1EA5BD]" />Armenia, Quindío - Colombia</p>
+          <h4 className={`mb-4 text-sm font-semibold uppercase tracking-wider text-[#1EA5BD] ${BODY_FONT}`}>Contacto</h4>
+          <div className={`space-y-3 text-sm text-gray-300 ${BODY_FONT}`}>
+            <p className="flex items-center gap-2"><Mail size={15} className="shrink-0 text-[#1EA5BD]" />soporte@VERyGANA.com</p>
+            <p className="flex items-center gap-2 text-xs text-gray-300"><MapPin size={15} className="shrink-0 text-[#1EA5BD]" />Armenia, Quindío - Colombia</p>
           </div>
-          <a href="mailto:soporte@VerYGana.com" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-[#1EA5BD] px-4 py-2 text-xs font-semibold text-[#080f32] transition duration-200 hover:bg-[#36c4d8] hover:shadow-lg hover:shadow-[#1EA5BD]/20 active:bg-[#36c4d8] md:min-h-0">Contáctanos</a>
+          <a
+            href="mailto:soporte@VERyGANA.com"
+            className={`mt-5 inline-flex min-h-11 md:min-h-0 md:h-10 items-center justify-center ${BUTTON_RADIUS} ${BUTTON_SIZE.md} ${BUTTON_FONT} bg-[#1EA5BD] text-[#080f32] transition duration-200 hover:bg-[#36c4d8] hover:shadow-lg hover:shadow-[#1EA5BD]/20 active:bg-[#36c4d8]`}
+          >
+            Contáctanos
+          </a>
         </div>
       </div>
       <div className="mx-auto mt-7 max-w-7xl border-t border-white/15 px-6 pt-4 lg:px-8">
-        <p className="text-center text-xs text-gray-400 md:text-left">© 2026 VerYGana. Todos los derechos reservados.</p>
+        <p className={`text-center text-xs text-gray-400 md:text-left ${BODY_FONT}`}>© 2026 VERyGANA. Todos los derechos reservados.</p>
       </div>
     </footer>
   );

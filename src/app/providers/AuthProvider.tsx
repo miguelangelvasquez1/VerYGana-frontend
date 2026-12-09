@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { parseJwt } from '@/lib/utils/parseJwt';
 import { setAccessToken } from '@/lib/auth/tokenStore';
 import { refreshAccessToken } from '@/lib/auth/tokenRefresh';
+import { RefreshNetworkError } from '@/lib/auth/authService';
 
 // Canal para broadcast entre pestañas (evita race conditions)
 const broadcastChannel = typeof window !== 'undefined' ? new BroadcastChannel('auth-channel') : null;
@@ -100,11 +101,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
     } catch (error) {
-      console.error('❌ Client refresh failed:', error);
-      // Si falla, logout en todas las pestañas
-      broadcastChannel?.postMessage({ type: 'logout' });
-      await signOut({ redirect: false });
-      router.push('/login');
+      if (error instanceof RefreshNetworkError) {
+        // No se pudo hablar con la API (caída, sin red, CORS): esto no prueba
+        // que la sesión sea inválida, así que no desloguea ni redirige a
+        // /login — solo limpia el token en memoria y deja a la persona donde
+        // estaba, como si no estuviera autenticada, hasta que la API vuelva.
+        console.warn('⚠️ Refresh de sesión falló por red, sin forzar logout:', error.message);
+        setAccessToken(null);
+      } else {
+        console.error('❌ Client refresh failed:', error);
+        // El refresh token/cookie en sí es inválido: ahí sí es una sesión
+        // muerta de verdad. Logout en todas las pestañas.
+        broadcastChannel?.postMessage({ type: 'logout' });
+        await signOut({ redirect: false });
+        router.push('/login');
+      }
     } finally {
       setIsRefreshing(false);
       // Libera lock

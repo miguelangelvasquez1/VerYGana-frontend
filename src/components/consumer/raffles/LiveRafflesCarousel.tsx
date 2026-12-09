@@ -112,9 +112,21 @@ export default function LiveRafflesCarousel() {
         <Maximize2 className="w-3.5 h-3.5" />
       </button>
 
-      {/* Gradient overlay */}
+      {/* Degradado — oscurece desde donde está el texto, no toda la imagen: abajo en celular
+          (la tarjeta esmerilada de texto va ahí), desde la izquierda en escritorio (la columna
+          de texto va ahí). Con un solo degradado horizontal se oscurecía media imagen completa
+          en celular sin motivo (el texto no está a la izquierda ahí), y se veía como una capa
+          oscura de más. */}
       <div
-        className="absolute inset-0"
+        className="absolute inset-0 md:hidden"
+        style={{
+          background: isLive
+            ? "linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.25) 45%, transparent 72%)"
+            : "linear-gradient(to top, rgba(1,76,146,0.92) 0%, rgba(1,76,146,0.35) 45%, transparent 72%)",
+        }}
+      />
+      <div
+        className="absolute inset-0 hidden md:block"
         style={{
           background: isLive
             ? "linear-gradient(to right, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 50%, transparent 100%)"
@@ -132,6 +144,9 @@ export default function LiveRafflesCarousel() {
             </span>
           </div>
 
+          <p className="text-xs font-semibold uppercase tracking-wide text-white/70 mb-1">
+            ¿Qué puedes ganar?
+          </p>
           <h2 className="text-base font-extrabold leading-tight mb-2 line-clamp-1">
             {raffle.title}
           </h2>
@@ -160,7 +175,7 @@ export default function LiveRafflesCarousel() {
               href={`/raffles/${raffle.id}/live`}
               className="shrink-0 inline-flex items-center gap-1.5 min-h-11 bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-4 py-2 rounded-xl transition-all shadow-lg shadow-yellow-400/30 text-sm"
             >
-              Ver sorteo →
+              ¿Cómo participo? →
             </Link>
           </div>
         </div>
@@ -178,6 +193,9 @@ export default function LiveRafflesCarousel() {
               </span>
             </div>
 
+            <p className="text-sm font-semibold uppercase tracking-wide text-white/70 mb-1">
+              ¿Qué puedes ganar?
+            </p>
             <h2 className="text-3xl lg:text-4xl font-extrabold leading-tight">
               {raffle.title}
             </h2>
@@ -205,7 +223,7 @@ export default function LiveRafflesCarousel() {
               href={`/raffles/${raffle.id}/live`}
               className="mt-5 inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-7 py-3 rounded-xl w-fit transition-all shadow-lg shadow-yellow-400/30 text-base"
             >
-              Ver sorteo →
+              ¿Cómo participo? →
             </Link>
           </div>
         ) : (
@@ -218,6 +236,9 @@ export default function LiveRafflesCarousel() {
               </span>
             </div>
 
+            <p className="text-sm font-semibold uppercase tracking-wide text-white/70 mb-1 drop-shadow-lg">
+              ¿Qué puedes ganar?
+            </p>
             <h2 className="text-4xl lg:text-5xl font-extrabold leading-tight drop-shadow-lg">
               {raffle.title}
             </h2>
@@ -245,7 +266,7 @@ export default function LiveRafflesCarousel() {
               href={`/raffles/${raffle.id}/live`}
               className="mt-6 inline-flex items-center gap-2 bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-8 py-3 rounded-xl w-fit transition-all shadow-lg shadow-yellow-400/30 text-base"
             >
-              Ver sorteo →
+              ¿Cómo participo? →
             </Link>
           </div>
         )}

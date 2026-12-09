@@ -23,7 +23,9 @@ export const SPECIAL_KEYS_BACKGROUND =
 export const SPECIAL_KEYS_TEXT_CLASS = "text-[#0b1440]";
 
 export function KeysDiscountTag({ pct, special = false }: KeysDiscountTagProps) {
-  if (pct <= 0) return null;
+  // `pct` depende de datos del producto que no siempre llegan completos (p. ej. la lista de
+  // favoritos no trae `maxKeysPct`); sin este chequeo, un valor no numérico rompía `TIERS.find`.
+  if (!Number.isFinite(pct) || pct <= 0) return null;
 
   const background = special ? SPECIAL_KEYS_BACKGROUND : TIERS.find((tier) => pct >= tier.min)!.background;
 

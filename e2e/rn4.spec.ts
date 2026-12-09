@@ -7,22 +7,16 @@ import { signIn } from './support/session';
 const profileMenu = (page: Page) => page.locator('div.py-2.pb-20');
 
 const PROFILE_MENU_LINKS: [string, string][] = [
-  ['Mi Nivel', '/explore/gamification'],
   ['Mi Perfil', '/explore/profile'],
-  ['Mis compras', '/explore/purchases'],
-  ['Mis favoritos', '/explore/favorites'],
-  ['Mis participaciones', '/explore/participations'],
-  ['Mis Referidos', '/explore/referrals'],
   ['Juegos', '/games'],
   ['Rifas', '/raffles'],
   ['Encuestas', '/surveys'],
-  ['Recargas', '/plans/mobile-plans'],
   ['Foro', '/forum'],
   ['Soporte', '/support'],
 ];
 
 // Enlaces del pie que piden sesión (D-12): un visitante no los ve.
-const FOOTER_SESSION_HREFS = ['/raffles', '/products', '/plans/mobile-plans', '/ads', '/forum'];
+const FOOTER_SESSION_HREFS = ['/raffles', '/products', '/ads', '/forum'];
 const GUEST_FOOTER_PAGES = ['/', '/login', '/register', '/verify?email=consumidor%40example.test', '/forgot-password', '/unlock-account'];
 
 // RN-4 y CA-5 (spec 012): ningún botón muerto en la landing y entrada visible sin sesión a 360 px.
@@ -98,32 +92,6 @@ test.describe('RN-4 · con sesión', () => {
     await expect(page.getByRole('link', { name: /participar ahora/i })).toHaveCount(0);
   });
 
-  test('filas 10 y 11: no hay "Llamar Ahora" ni "Chat en Vivo" en planes móviles', async ({ page, context }) => {
-    await signIn(context);
-    await page.goto('/plans/mobile-plans');
-    await settle(page);
-    await expect(page.getByText('Llamar Ahora')).toHaveCount(0);
-    await expect(page.getByText('Chat en Vivo')).toHaveCount(0);
-  });
-
-  test('filas 12 y 13: los planes y las recargas dicen "Próximamente", deshabilitados y sin parecer tocables', async ({
-    page,
-    context,
-  }) => {
-    await signIn(context);
-    await page.goto('/plans/mobile-plans');
-    await settle(page);
-    await expect(page.getByText('Contratar Plan')).toHaveCount(0);
-    await expect(page.getByText('Recargar Ahora')).toHaveCount(0);
-    const soon = page.getByRole('button', { name: 'Próximamente', exact: true });
-    expect(await soon.count()).toBeGreaterThan(0);
-    for (const button of await soon.all()) {
-      await expect(button).toBeDisabled();
-      await expect(button).toHaveAttribute('aria-disabled', 'true');
-      await expect(button).toHaveCSS('cursor', 'default');
-    }
-  });
-
   test('fila 14 y N-2 (D-9): el lateral de anuncios no tiene redes ni tarjeta de tiendas', async ({ page, context }) => {
     await signIn(context);
     await page.goto('/ads');
@@ -132,12 +100,17 @@ test.describe('RN-4 · con sesión', () => {
     await expect(page.getByText(/App Store|Google Play/)).toHaveCount(0);
   });
 
-  test('N-3 (D-10): "Mis compras" del menú de perfil lleva a /explore/purchases', async ({ page, context }) => {
+  test('N-3 (D-10): "Mis compras" ya no está suelto en el menú de perfil, sino como acceso rápido dentro de Mi Perfil', async ({ page, context }) => {
     await signIn(context);
     await page.goto('/home');
     await settle(page);
     await page.getByRole('button', { name: 'Perfil', exact: true }).click();
-    const link = profileMenu(page).getByRole('link', { name: 'Mis compras', exact: true });
+    await expect(profileMenu(page).getByRole('link', { name: 'Mis compras', exact: true })).toHaveCount(0);
+    const profileLink = profileMenu(page).getByRole('link', { name: 'Mi Perfil', exact: true });
+    await expect(profileLink).toHaveAttribute('href', '/explore/profile');
+    await profileLink.click();
+    await expect(page).toHaveURL(/\/explore\/profile$/);
+    const link = page.getByRole('link', { name: 'Mis compras', exact: true });
     await expect(link).toBeVisible();
     await expect(link).toHaveAttribute('href', '/explore/purchases');
     await link.click();

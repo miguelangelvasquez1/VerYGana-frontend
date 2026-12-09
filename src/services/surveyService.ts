@@ -25,14 +25,28 @@ import apiClient from '@/lib/api/client';
 // ─── User endpoints ───────────────────────────────────────────────────────────
 
 export const surveyService = {
-  /** Ranked list of active surveys for the logged-in user */ 
+  /**
+   * Ranked list of active surveys for the logged-in user. No acepta orden ni filtro — su
+   * contrato es solo `page`/`size` — así que "Más llaves"/"Más rápidas" y el agregado del hero se
+   * resuelven en el cliente, sobre todas las páginas ya traídas (ver `useAllAvailableSurveys`), no
+   * mandando un parámetro que el backend ignoraría. Este repo solo puede tocar el front: no hay
+   * forma de pedirle al backend que agregue ese soporte desde aquí.
+   *
+   * Con `NEXT_PUBLIC_MOCK_SURVEYS` activo en desarrollo, responde con datos de prueba
+   * (`src/mocks/surveys.ts`) en vez de llamar a la API real — ver ese archivo para los modos
+   * disponibles. La condición de abajo se escribe literal (no detrás de una función) a propósito:
+   * así el minificador de Next reconoce `NODE_ENV === 'development'` como `false` en producción y
+   * elimina toda la rama, `import()` de los mocks incluido, del build de producción.
+   */
   getAvailableSurveys: async (
     page = 0,
     size = 10,
   ): Promise<PagedResponse<AvailableSurveyDTO>> => {
-    const { data } = await apiClient.get('/surveys', {
-      params: { page, size },
-    });
+    if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_MOCK_SURVEYS) {
+      const { getMockAvailableSurveysPage } = await import('@/mocks/surveys');
+      return getMockAvailableSurveysPage(page, size);
+    }
+    const { data } = await apiClient.get('/surveys', { params: { page, size } });
     return data;
   },
 

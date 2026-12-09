@@ -123,6 +123,17 @@ export class AccountTerminatedError extends Error {
   }
 }
 
+// Fallo de red (API caída, sin conexión, CORS) al intentar refrescar: distinto
+// de un refresh token/cookie inválido (eso sí es una sesión muerta de verdad).
+// Quien llame a `refresh()` necesita diferenciar los dos casos para no tratar
+// un simple "no hay red" como "hay que desloguear y mandar a /login".
+export class RefreshNetworkError extends Error {
+  constructor(message?: string) {
+    super(message || 'No se pudo conectar con el servidor para refrescar la sesión.');
+    this.name = 'RefreshNetworkError';
+  }
+}
+
 // El backend a veces responde JSON ({ message: "..." }) y a veces texto plano
 // ("Cuenta desbloqueada...") en el mismo endpoint — soportamos ambos formatos.
 async function parseAuthBody(response: Response): Promise<{ message: string }> {
@@ -247,15 +258,24 @@ export const authService = {
    * El navegador envía automáticamente la cookie
    */
   async refresh(): Promise<LoginResponse> {
-    const response = await fetch(`${API_URL}/auth/refresh`, {
-      method: 'POST',
-      credentials: 'include',
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+    } catch (error) {
+      // `fetch` lanza TypeError ("Failed to fetch") cuando no logra hablar con
+      // el servidor (API caída, sin red, CORS) — no cuando el refresh token o
+      // la cookie son inválidos (eso llega como respuesta, no como excepción).
+      throw new RefreshNetworkError(
+        error instanceof Error ? error.message : 'No se pudo conectar con el servidor.'
+      );
+    }
 
     if (!response.ok) {
       throw new Error('Error al refrescar token');
     }
-    console.log('Refresh successful');
     return response.json();
   },
 

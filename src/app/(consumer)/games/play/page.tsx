@@ -4,9 +4,11 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useSession } from 'next-auth/react';
 import { getGameRewards, init } from '@/services/GameService';
 import { RewardCardResponseDTO } from '@/types/games/game.types';
 import { useCart } from '@/context/CartContext';
+import { markGameMissionDoneToday } from '@/hooks/home/useDailyMissions';
 
 function PlayGameContent() {
   const searchParams = useSearchParams();
@@ -14,6 +16,8 @@ function PlayGameContent() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const router = useRouter();
   const { addItem, openCart } = useCart();
+  const { data: session } = useSession();
+  const publicId = session?.user?.publicId;
 
   const [loading, setLoading] = useState(true);
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
@@ -119,6 +123,9 @@ function PlayGameContent() {
             categoryName: p.categoryName ?? p.category_name,
           });
           openCart();
+          // Única señal real de que la persona reclamó un premio jugando (no solo
+          // entró y salió): marca la misión "Juego" del home como hecha hoy.
+          if (publicId) markGameMissionDoneToday(publicId);
         } catch (err: any) {
           console.error('Error agregando producto del juego al carrito', err);
           toast.error(err?.message || 'No se pudo agregar el producto al carrito.');
@@ -143,7 +150,7 @@ function PlayGameContent() {
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [addItem, openCart]);
+  }, [addItem, openCart, publicId]);
 
   if (loading) {
     return (

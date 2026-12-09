@@ -19,10 +19,21 @@ export default function AdPage() {
   const [ambientHost, setAmbientHost] = useState<HTMLDivElement | null>(null);
 
   return (
-    <div className="relative h-full min-h-0 overflow-hidden">
-      {/* El reproductor ocupa el espacio disponible bajo la navegación; esta pantalla inmersiva
-          no incluye el pie general para no desplazar ni ocultar el anuncio en celulares. */}
-      <div className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[#f4f7fb] text-[#0b1440] lg:h-[calc(100dvh-76px)]">
+    <div data-immersive className="relative flex h-full min-h-0 w-full flex-col overflow-hidden">
+      {/* El reproductor ocupa el espacio disponible bajo la navegación. `data-immersive` activa
+          `full-bleed` (globals.css): el contenedor de contenido del layout deja de compartir alto
+          con el <Footer> y toma el 100% del alto bajo la navbar, igual que /pet y /games/play. Sin
+          esto, el pie general competía por alto con el video y lo dejaba más corto de lo que
+          parecía (faltaba este atributo: la página ya traía el comentario pero nunca lo activaba).
+          Este contenedor es `flex-1` de un padre `flex-col` (no una altura fija en `lg:`, como
+          antes con `calc(100dvh-76px)`): ese número asumía un navbar de 76px exactos, y si el
+          navbar medía distinto (otro breakpoint, zoom del navegador), la fila de abajo quedaba más
+          corta que el alto real y dejaba ver, debajo, el fondo claro del <main> del layout — la
+          franja blanca entre el video y el pie. Con `flex-1` este contenedor siempre toma el 100%
+          de lo que el layout le da, sin adivinar un número. El fondo oscuro de marca vive aquí (no
+          solo en la fila de abajo) para que, aunque algo cambie de alto, nunca se vea un claro de
+          por medio. */}
+      <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-gradient-to-b from-[#0b1440] via-[#071029] to-black text-white">
 
         {/* En el celular el contenido va fuera de flujo (absolute): así el alto del medio no empuja al <main> del
             layout más allá de la pantalla; la página mide lo que le deja el layout, ni más ni menos.

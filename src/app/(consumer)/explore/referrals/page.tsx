@@ -4,7 +4,8 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Users } from 'lucide-react';
-import ReferralPageShell from '@/components/referrals/ReferralPageShell';
+import SectionBanner from '@/components/consumer/profile/SectionBanner';
+import ReferralPageShell, { getTotalTickets } from '@/components/referrals/ReferralPageShell';
 import { getReferralInfo, type ReferralInfoDTO } from '@/services/ReferralService';
 import { useXpReward } from '@/hooks/useXpReward';
 import { XpRewardToast } from '@/components/levels/XpRewardToast';
@@ -86,39 +87,22 @@ export default function ReferralsPage() {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* ══════════════ HERO ══════════════ */}
-      <section className="relative overflow-hidden bg-linear-to-r from-[#0b1440] via-[#03548C] to-[#0b1440] text-white">
-        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 w-72 h-72 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute top-1/2 left-1/4 w-48 h-48 rounded-full bg-white/5" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-16 lg:pt-16 lg:pb-20 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/15 text-white text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
-            <Users className="w-3.5 h-3.5 text-[#FFD700]" />
-            Invita amigos y gana recompensas
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3">
-            Referidos
-          </h1>
-
-          {info ? (
-            <p className="text-white/70 text-sm sm:text-base max-w-md mx-auto">
-              Hola, <span className="text-white font-semibold">{info.consumerName}</span> — cada amigo que invites te da llaves y créditos
-            </p>
-          ) : (
-            <p className="text-white/70 text-sm sm:text-base">
-              Comparte tu código y gana llaves por cada amigo que se una
-            </p>
-          )}
-        </div>
-
-        <div className="absolute -bottom-px left-0 right-0 leading-0">
-          <svg className="block" viewBox="0 0 1440 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 40 C360 0 1080 0 1440 40 L1440 40 L0 40 Z" fill="#f9fafb" />
-          </svg>
-        </div>
-      </section>
+      <SectionBanner
+        icon={Users}
+        breadcrumb="Mi perfil · Recompensas"
+        title="Mis referidos"
+        description="1 ticket de rifa por cada amigo que se registre."
+        highlight={
+          info && (
+            <>
+              <p className="text-xl md:text-2xl font-bold text-white leading-none" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {getTotalTickets(info.totalReferrals)}
+              </p>
+              <p className="font-[family-name:var(--font-plex-sans)] text-xs text-[#d6e4ff] mt-0.5">Tickets ganados</p>
+            </>
+          )
+        }
+      />
 
       {/* ══════════════ CONTENT ══════════════ */}
       {loading && (

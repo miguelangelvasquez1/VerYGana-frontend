@@ -1,17 +1,18 @@
 'use client';
 
-import { Mail, Facebook, Twitter, MessageCircle } from 'lucide-react';
+import { Mail, Facebook, Twitter } from 'lucide-react';
 import { buildShareUrls, type SharePlatform } from '@/lib/sharing/shareLinks';
 
 interface ReferralShareButtonsProps {
   referralLink: string;
 }
 
+// WhatsApp no está aquí: ya tiene su propio botón principal en el bloque de invitar (Resumen),
+// así que repetirlo en esta grilla secundaria solo duplicaría el mismo canal dos veces.
 const PLATFORMS = [
-  { key: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, bg: 'bg-green-100',  text: 'text-green-600'  },
-  { key: 'facebook', label: 'Facebook', Icon: Facebook,      bg: 'bg-blue-100',   text: 'text-blue-600'   },
-  { key: 'twitter',  label: 'Twitter',  Icon: Twitter,       bg: 'bg-sky-100',    text: 'text-sky-600'    },
-  { key: 'email',    label: 'Email',    Icon: Mail,          bg: 'bg-purple-100', text: 'text-purple-600' },
+  { key: 'facebook', label: 'Facebook', Icon: Facebook, bg: 'bg-blue-100',   text: 'text-blue-600'   },
+  { key: 'twitter',  label: 'Twitter',  Icon: Twitter,  bg: 'bg-sky-100',    text: 'text-sky-600'    },
+  { key: 'email',    label: 'Email',    Icon: Mail,     bg: 'bg-purple-100', text: 'text-purple-600' },
 ] as const satisfies readonly { key: SharePlatform; label: string; Icon: unknown; bg: string; text: string }[];
 
 type Platform = (typeof PLATFORMS)[number]['key'];
@@ -23,7 +24,7 @@ export default function ReferralShareButtons({ referralLink }: ReferralShareButt
   };
 
   return (
-    <div className="grid grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       {PLATFORMS.map(({ key, label, Icon, bg, text }) => (
         <button
           key={key}

@@ -17,7 +17,9 @@ interface Props {
 }
 
 const ProductDetailConsumer: React.FC<Props> = ({ product }) => {
-  const { role } = useAuth();
+  // Esta página es pública (quien no tiene sesión también puede verla); `false` evita que
+  // useAuth lo mande a /login solo por no estar autenticado.
+  const { role } = useAuth(false);
   const { isFavorite, toggleFavorite } = useFavorites();
   const [quantity, setQuantity] = useState(1);
   const { byProductId } = useActiveKeyPromotions();

@@ -7,12 +7,12 @@ import {
   Zap, Trophy, Star, Diamond, Medal, Crown,
   ChevronRight, ChevronLeft, Clock, TrendingUp,
   AlertCircle, Target, Users, ShoppingBag,
-  Gamepad2, ClipboardList, Tv2, ArrowRight,
+  Gamepad2, ClipboardList, Tv2,
 } from 'lucide-react'
 import type { LevelProfile, TransactionLog, LevelConfig, PagedResponse } from '@/types/level'
 import { levelService } from '@/services/LevelService'
 import {
-  BRAND, LEVEL_ORDER, levelTheme, levelGradient, levelSheen, activityTheme, MEDALLION_BEVEL,
+  BRAND, LEVEL_ORDER, levelTheme, levelGradient, levelSheen, levelMetalSheen, levelMetalGradient, levelNeedsDarkText, activityTheme, MEDALLION_BEVEL,
 } from '@/components/levels/levelTheme'
 
 // ─── Íconos por nivel / actividad (colores viven en levelTheme) ───────────────
@@ -124,7 +124,7 @@ export default function GamificationPage() {
     <div className="min-h-screen bg-gray-50 pb-24 lg:pb-8">
 
       {/* ── Hero ────────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden" style={{ background: levelSheen(currentLevel) }}>
+      <section className="relative overflow-hidden" style={{ background: levelMetalSheen(currentLevel) }}>
         {/* círculos decorativos */}
         <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5" />
         <div className="pointer-events-none absolute -bottom-32 -left-16 w-72 h-72 rounded-full bg-white/5" />
@@ -132,12 +132,13 @@ export default function GamificationPage() {
         {/* viñeta suave para dar profundidad al metal */}
         <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,0.16), transparent 60%)' }} />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-28">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-10 lg:pt-20 lg:pb-12">
           <div className="flex flex-col lg:flex-row items-center gap-10 lg:gap-16">
 
             {/* Columna izquierda — copy */}
             <motion.div
-              className="flex-1 w-full text-white"
+              className="flex-1 w-full"
+              style={{ color: lv.onGrad }}
               initial={reduce ? false : { opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, ease: EASE_OUT }}
@@ -152,19 +153,19 @@ export default function GamificationPage() {
               ) : (
                 <>
                   {/* pill superior */}
-                  <div className="inline-flex items-center gap-2 bg-white/15 text-white text-xs font-semibold px-3 py-1.5 rounded-full mb-5">
+                  <div className="inline-flex items-center gap-2 bg-white/15 text-xs font-semibold px-3 py-1.5 rounded-full mb-5" style={{ color: lv.onGrad }}>
                     <LvIcon className="w-3.5 h-3.5" style={{ filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />
                     Tu nivel actual
                   </div>
 
                   <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight mb-5">
-                    <span className="text-white/70">Nivel</span><br />
+                    <span style={{ color: lv.onGrad }}>Nivel</span><br />
                     {lv.label}
                   </h1>
 
-                  <p className="text-white/75 text-base lg:text-lg leading-relaxed max-w-xl mb-8">
+                  <p className="text-base lg:text-lg leading-relaxed max-w-xl mb-8" style={{ color: lv.onGrad }}>
                     Multiplicador{' '}
-                    <span className="font-bold text-white" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <span className="font-bold" style={{ fontVariantNumeric: 'tabular-nums', color: lv.onGrad }}>
                       ×{profile?.multiplier.toFixed(1)}
                     </span>{' '}
                     en todas tus actividades. Acumula XP para desbloquear más beneficios.
@@ -172,41 +173,23 @@ export default function GamificationPage() {
 
                   {/* barra xp */}
                   <div className="max-w-md mb-8">
-                    <div className="flex justify-between text-xs text-white/70 mb-1.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    <div className="flex justify-between text-xs mb-1.5" style={{ fontVariantNumeric: 'tabular-nums', color: lv.onGrad }}>
                       <span>{profile?.xpTotal.toLocaleString('es-CO')} XP</span>
                       <span>{xpMax.toLocaleString('es-CO')} XP</span>
                     </div>
-                    <div className="h-2.5 rounded-full bg-white/20 overflow-hidden">
+                    <div className="h-3 rounded-full bg-black/30 overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-white transition-all duration-700"
-                        style={{ width: `${pct}%` }}
+                        className="level-shine relative h-full rounded-full overflow-hidden transition-all duration-700"
+                        style={{ width: `${pct}%`, background: levelMetalGradient(currentLevel) }}
                       />
                     </div>
                     {nextLvConfig ? (
-                      <p className="text-white/60 text-xs mt-1.5">
-                        {profile?.xpToNextLevel.toLocaleString('es-CO')} XP para <span className="text-white font-medium">{nextLvConfig.label}</span>
+                      <p className="text-xs mt-1.5" style={{ color: lv.onGrad }}>
+                        {profile?.xpToNextLevel.toLocaleString('es-CO')} XP para <span className="font-medium">{nextLvConfig.label}</span>
                       </p>
                     ) : (
-                      <p className="text-white/80 text-xs mt-1.5 font-medium">🏆 Nivel máximo alcanzado</p>
+                      <p className="text-xs mt-1.5 font-medium" style={{ color: lv.onGrad }}>🏆 Nivel máximo alcanzado</p>
                     )}
-                  </div>
-
-                  {/* CTAs */}
-                  <div className="flex flex-wrap gap-3">
-                    <button
-                      onClick={() => setTab('niveles')}
-                      className="flex items-center gap-2 bg-white hover:brightness-105 font-bold px-6 py-3 rounded-full shadow-lg hover:scale-105 transition-all cursor-pointer"
-                      style={{ color: lv.on }}
-                    >
-                      Ver todos los niveles
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => setTab('historial')}
-                      className="flex items-center gap-2 bg-white/15 hover:bg-white/25 text-white font-semibold px-6 py-3 rounded-full transition-all cursor-pointer"
-                    >
-                      Ver mi historial
-                    </button>
                   </div>
 
                   {profile?.benefitsPaused && (
@@ -227,20 +210,28 @@ export default function GamificationPage() {
               transition={{ duration: 0.7, delay: 0.2, ease: EASE_OUT }}
             >
               <div className="grid grid-cols-2 gap-3">
-                {heroStats.map(({ label, value, icon: Icon }) => (
-                  <div
-                    key={label}
-                    className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4 text-white"
-                  >
-                    <div className="flex items-center gap-2 text-white/70 mb-2">
-                      <Icon className="w-5 h-5" />
-                      <span className="text-xs">{label}</span>
+                {/* Tarjetas: sobre el extremo oscuro del degradado metálico, `onGrad` oscuro sobre
+                    un cristal translúcido pierde contraste — en niveles de texto oscuro se usa un
+                    fondo sólido y pálido (`soft`/`on`, ya probado en chips) en vez de aclarar el
+                    degradado del hero. */}
+                {heroStats.map(({ label, value, icon: Icon }) => {
+                  const dark = levelNeedsDarkText(currentLevel)
+                  return (
+                    <div
+                      key={label}
+                      className={dark ? 'rounded-2xl p-4' : 'bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl p-4'}
+                      style={dark ? { background: lv.soft, color: lv.on } : { color: lv.onGrad }}
+                    >
+                      <div className="flex items-center gap-2 mb-2" style={{ color: dark ? lv.on : lv.onGrad }}>
+                        <Icon className="w-5 h-5" />
+                        <span className="text-xs">{label}</span>
+                      </div>
+                      <div className="text-2xl font-extrabold" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                        {loading ? '—' : value}
+                      </div>
                     </div>
-                    <div className="text-2xl font-extrabold" style={{ fontVariantNumeric: 'tabular-nums' }}>
-                      {loading ? '—' : value}
-                    </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </motion.div>
 
@@ -264,7 +255,7 @@ export default function GamificationPage() {
               onClick={() => setTab(t)}
               whileTap={reduce ? undefined : { scale: 0.96 }}
               transition={{ duration: 0.15, ease: EASE_OUT }}
-              className={`relative flex-1 py-2.5 rounded-xl text-sm font-semibold capitalize transition-colors duration-200 ${
+              className={`relative flex-1 py-2.5 rounded-xl text-sm font-semibold transition-colors duration-200 ${
                 tab === t ? 'text-white' : 'text-gray-500 hover:text-gray-800'
               }`}
             >
@@ -298,30 +289,6 @@ export default function GamificationPage() {
             animate="show"
             exit={reduce ? undefined : { opacity: 0, y: -6, transition: { duration: 0.15 } }}
           >
-            {/* Métricas */}
-            {loading ? (
-              <div className="grid grid-cols-2 gap-3">
-                <Skeleton className="h-24" /><Skeleton className="h-24" />
-              </div>
-            ) : (
-              <motion.div variants={itemV} className="grid grid-cols-2 gap-3">
-                <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-                  <div className="flex items-center gap-2 mb-2">
-                    <TrendingUp className="w-4 h-4" style={{ color: BRAND.azulClaro }} />
-                    <span className="text-[11px] text-gray-500 font-semibold uppercase" style={{ letterSpacing: '0.1em' }}>XP total</span>
-                  </div>
-                  <p className="text-2xl font-bold text-gray-800" style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{profile?.xpTotal.toLocaleString('es-CO')}</p>
-                </div>
-                <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Zap className="w-4 h-4" style={{ color: BRAND.azulMedianoche }} />
-                    <span className="text-[11px] text-gray-500 font-semibold uppercase" style={{ letterSpacing: '0.1em' }}>Multiplicador</span>
-                  </div>
-                  <p className="text-2xl font-bold" style={{ color: BRAND.azulMedianoche, fontVariantNumeric: 'tabular-nums' }}>×{profile?.multiplier.toFixed(1)}</p>
-                </div>
-              </motion.div>
-            )}
-
             {/* Misión de reactivación */}
             {profile?.reactivationMissionActive && profile.reactivationXpGoal && (
               <motion.div variants={itemV} className="bg-white rounded-2xl p-4 shadow-sm" style={{ border: `1px solid ${BRAND.azulClaro}33` }}>

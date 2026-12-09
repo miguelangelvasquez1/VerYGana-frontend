@@ -2,27 +2,68 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
-  keepPreviousData,
 } from '@tanstack/react-query';
 import { surveyAdminService, surveyService } from '@/services/surveyService';
 import { surveyKeys } from './surveyKeys';
 import { consumerKeys } from '@/hooks/consumer/useConsumerData';
-import type { SubmitSurveyRequest } from '@/types/survey.types';
+import type { AvailableSurveyDTO, SubmitSurveyRequest } from '@/types/survey.types';
+import { withSurveyCampaignDefaults } from './surveyUtils';
 
 // ─── Available surveys (ranked by profile match) ──────────────────────────────
 
+/** Tamaño de página al recorrer `GET /surveys`; no hay endpoint de agregados ni de orden. */
+const ALL_SURVEYS_PAGE_SIZE = 20;
+/** Tope de páginas por seguridad (hasta 200 encuestas) para no encadenar peticiones sin fin. */
+const ALL_SURVEYS_MAX_PAGES = 10;
+
+export interface AllAvailableSurveysResult {
+  /** En el orden que manda el backend: por cuánto coincide el perfil del usuario con cada una. */
+  surveys: AvailableSurveyDTO[];
+  totalElements: number;
+}
+
 /**
- * Paginated list of active surveys sorted by how many of the user's
- * profile attributes (categories, municipality, age, gender) match
- * each survey's targeting criteria.
+ * Trae TODAS las encuestas activas disponibles para el usuario (recorre páginas mientras el
+ * backend diga `hasNext`), en vez de una página a la vez.
  *
- * Uses keepPreviousData so pagination doesn't cause content flicker.
+ * Por qué no pagina "de verdad" contra el backend: el equipo de este repo solo puede tocar el
+ * front — `GET /surveys` no acepta ni orden (`sortBy`) ni agregados, y no hay forma de pedirle al
+ * backend que los agregue. Pedir cada página por separado serviría para mostrar las tarjetas, pero
+ * dejaría "Más llaves"/"Más rápidas" sin hacer nada (el backend ignoraría el parámetro) y el hero
+ * sin poder sumar las recompensas de todas. Trayendo todo una vez, el orden, el agregado del hero y
+ * la paginación de la rejilla quedan resueltos enteramente en el cliente — funcionan sin depender
+ * de ningún cambio de backend.
  */
-export function useAvailableSurveys(page = 0, size = 10) {
+async function fetchAllAvailableSurveys(): Promise<AllAvailableSurveysResult> {
+  // El backend a veces devuelve la misma encuesta más de una vez (fila duplicada por un JOIN sin
+  // DISTINCT) — deduplicamos por id, aquí y no en el componente.
+  const seen = new Set<number>();
+  const surveys: AvailableSurveyDTO[] = [];
+  let totalElements = 0;
+  let page = 0;
+
+  while (page < ALL_SURVEYS_MAX_PAGES) {
+    const res = await surveyService.getAvailableSurveys(page, ALL_SURVEYS_PAGE_SIZE);
+    for (const survey of res.data) {
+      if (seen.has(survey.id)) continue;
+      seen.add(survey.id);
+      surveys.push(survey);
+    }
+    totalElements = res.meta.totalElements;
+    if (!res.meta.hasNext) break;
+    page += 1;
+  }
+
+  return {
+    surveys: surveys.map(withSurveyCampaignDefaults),
+    totalElements,
+  };
+}
+
+export function useAllAvailableSurveys() {
   return useQuery({
-    queryKey: surveyKeys.list(page, size),
-    queryFn: () => surveyService.getAvailableSurveys(page, size),
-    placeholderData: keepPreviousData,
+    queryKey: surveyKeys.lists(),
+    queryFn: fetchAllAvailableSurveys,
     staleTime: 30_000,
   });
 }

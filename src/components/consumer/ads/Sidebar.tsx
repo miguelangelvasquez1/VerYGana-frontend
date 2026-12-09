@@ -8,7 +8,7 @@ const steps = [
 
 export default function Sidebar() {
   return (
-      <div className="w-full overflow-hidden rounded-2xl bg-white/85 backdrop-blur-xl shadow-xl px-5 py-6 space-y-6 border border-white/40">
+      <div className="w-full overflow-hidden rounded-2xl bg-white/95 backdrop-blur-md shadow-xl px-5 py-6 space-y-6 border border-white/40">
 
         {/* Widget de recompensas */}
         <div className="relative pb-6 border-b border-slate-300/60">

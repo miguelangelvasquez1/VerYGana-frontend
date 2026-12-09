@@ -3,7 +3,7 @@
 
 import React, { useRef, useCallback, useState } from "react";
 import Link from "next/link";
-import { Bell, Loader2, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Bell, Loader2, ChevronDown, ChevronUp, X, Gift, type LucideIcon } from "lucide-react";
 import { NotificationResponseDTO } from "@/types/Generic.types";
 
 const MESSAGE_TRUNCATE_LENGTH = 100;
@@ -21,6 +21,19 @@ interface Props {
     variant?: 'dark' | 'light';
     // Si devuelve una ruta, el título y el mensaje de esa notificación llevan allí. Sin la prop, no hay enlaces.
     getNotificationHref?: (notification: NotificationResponseDTO) => string | null;
+}
+
+// No hay un catálogo documentado de `notification.type` en el front — el único valor real
+// visto hasta hoy es "INFO" (fixture de notificaciones de e2e); el resto es ilustrativo, tal
+// como se pidió ("por ejemplo"). Cualquier tipo no reconocido cae en el degradado azul de
+// "sistema", así que un valor real del backend que no esté aquí no rompe nada, solo no
+// recibe un color distinto.
+function getNotificationVisual(type: string): { Icon: LucideIcon; gradient: string } {
+    const normalized = type.toUpperCase();
+    if (normalized.includes('BONUS') || normalized.includes('BONO') || normalized.includes('RAFFLE') || normalized.includes('SORTEO') || normalized.includes('GIFT')) {
+        return { Icon: Gift, gradient: 'from-amber-400 to-amber-500' };
+    }
+    return { Icon: Bell, gradient: 'from-[#0066CC] to-sky-500' };
 }
 
 function NotificationItem({
@@ -48,44 +61,54 @@ function NotificationItem({
         return date.toLocaleDateString("es-CO", { day: "numeric", month: "short" });
     };
 
+    const { Icon, gradient } = getNotificationVisual(notification.type);
+
     const content = (
         <>
-                <p className={`text-sm leading-snug ${notification.isRead ? "text-gray-700" : "text-gray-900 font-semibold"}`}>
+            <div className="flex items-start justify-between gap-2">
+                <p className={`text-[13.5px] leading-snug ${notification.isRead ? "text-slate-700 font-medium" : "text-slate-900 font-semibold"}`}>
                     {notification.title}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed whitespace-pre-wrap wrap-break-word">
-                    {displayMessage}
-                </p>
+                <span className="text-[11px] font-medium text-slate-400 shrink-0">
+                    {formatDate(notification.createdAt)}
+                </span>
+            </div>
+            <p className="text-[12.5px] text-slate-600 leading-relaxed mt-0.5 whitespace-pre-wrap wrap-break-word">
+                {displayMessage}
+            </p>
         </>
     );
 
     return (
-        <div className={`flex items-start gap-3 px-4 py-3 transition-colors ${notification.isRead ? "bg-white hover:bg-gray-50" : "bg-[#00a4ff]/5"}`}>
-            <div className="mt-1.5 shrink-0">
-                {notification.isRead
-                    ? <div className="w-2 h-2 rounded-full bg-gray-200" />
-                    : <div className="w-2 h-2 rounded-full bg-[#00a4ff] animate-pulse" />
-                }
-            </div>
-            <div className="flex-1 min-w-0">
-                {href ? (
-                    <Link href={href} onClick={onNavigate} className="block rounded hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#03548C]">
-                        {content}
-                    </Link>
-                ) : content}
-                {isLong && (
-                    <button
-                        type="button"
-                        onClick={() => setExpanded((v) => !v)}
-                        className="flex items-center gap-0.5 mt-1 text-[11px] text-[#00a4ff] hover:text-[#03548C] font-medium transition-colors cursor-pointer"
-                    >
-                        {expanded
-                            ? <><ChevronUp className="w-3 h-3" />Ver menos</>
-                            : <><ChevronDown className="w-3 h-3" />Ver más</>
-                        }
-                    </button>
+        <div className="rounded-2xl bg-white/95 hover:bg-white border border-slate-200/60 p-3 shadow-[0_2px_8px_rgba(0,0,0,0.03)] transition-all duration-200">
+            <div className="flex items-start gap-3">
+                <span className={`w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 shadow-xs bg-gradient-to-br ${gradient} text-white`}>
+                    <Icon className="w-4.5 h-4.5" />
+                </span>
+
+                <div className="flex-1 min-w-0">
+                    {href ? (
+                        <Link href={href} onClick={onNavigate} className="block rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0066CC]">
+                            {content}
+                        </Link>
+                    ) : content}
+                    {isLong && (
+                        <button
+                            type="button"
+                            onClick={() => setExpanded((v) => !v)}
+                            className="inline-flex items-center gap-0.5 mt-1 text-[12px] font-medium text-[#0066CC] hover:text-[#0052A3] transition-colors cursor-pointer"
+                        >
+                            {expanded
+                                ? <><ChevronUp className="w-3 h-3" />Ver menos</>
+                                : <><ChevronDown className="w-3 h-3" />Ver más</>
+                            }
+                        </button>
+                    )}
+                </div>
+
+                {!notification.isRead && (
+                    <span className="w-2 h-2 rounded-full bg-[#0066CC] shrink-0 mt-1.5 transition-opacity duration-300" />
                 )}
-                <p className="text-[11px] text-gray-400 mt-1">{formatDate(notification.createdAt)}</p>
             </div>
         </div>
     );
@@ -111,29 +134,39 @@ export function NotificationPanel({
     };
 
     const PanelHeader = () => (
-        <div className="bg-linear-to-r from-[#0b1440] via-[#03548C] to-[#0b1440] px-4 py-4 text-white shrink-0">
-            <div className="flex items-center justify-between">
-                <div>
-                    <div className="text-lg font-semibold">Notificaciones</div>
-                    {unreadCount > 0 && (
-                        <div className="text-xs text-[#00a4ff] mt-0.5">{unreadCount} sin leer</div>
-                    )}
-                </div>
+        <div className="px-2 pt-1 pb-2.5 flex items-center justify-between shrink-0">
+            <div className="flex items-center gap-2">
+                <span className="text-[16px] font-bold tracking-tight text-slate-900">Notificaciones</span>
+                {unreadCount > 0 && (
+                    <span className="bg-[#0066CC]/10 text-[#0066CC] text-[11px] font-bold px-2 py-0.5 rounded-full">
+                        {unreadCount}
+                    </span>
+                )}
+            </div>
+            {unreadCount > 0 ? (
+                <button
+                    type="button"
+                    onClick={onMarkAllAsRead}
+                    className="text-[12.5px] font-medium text-[#0066CC] hover:text-[#0052A3] transition-colors cursor-pointer"
+                >
+                    Marcar leídas
+                </button>
+            ) : (
                 <button
                     onClick={handleToggle}
                     aria-label="Cerrar notificaciones"
-                    className="sm:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 transition cursor-pointer"
+                    className="inline-flex min-h-11 min-w-11 lg:min-h-7 lg:min-w-7 items-center justify-center rounded-full hover:bg-slate-100 active:bg-slate-200 transition cursor-pointer"
                 >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4 text-slate-500" />
                 </button>
-            </div>
+            )}
         </div>
     );
 
     const ListContent = () => (
         <>
             {notifications.length === 0 && !loading && (
-                <div className="flex flex-col items-center justify-center py-12 text-gray-400">
+                <div className="flex flex-col items-center justify-center py-12 text-slate-400">
                     <Bell className="w-10 h-10 mb-3 opacity-30" />
                     <p className="text-sm">No tienes notificaciones aún</p>
                 </div>
@@ -148,11 +181,11 @@ export function NotificationPanel({
             ))}
             {loading && (
                 <div className="flex justify-center py-4">
-                    <Loader2 className="w-5 h-5 text-[#03548C] animate-spin" />
+                    <Loader2 className="w-5 h-5 text-[#0066CC] animate-spin" />
                 </div>
             )}
             {!hasMore && notifications.length > 0 && (
-                <p className="text-center text-xs text-gray-400 py-3">
+                <p className="pt-2 pb-1 text-center text-[11.5px] font-medium text-slate-400">
                     Ya viste todas las notificaciones
                 </p>
             )}
@@ -180,10 +213,10 @@ export function NotificationPanel({
                 )}
             </button>
 
-            {/* ── DESKTOP: dropdown absoluto ── */}
+            {/* ── DESKTOP: popover translúcido estilo Apple, separado 8px de la campana ── */}
             <div
                 onMouseDown={(e) => e.stopPropagation()}
-                className={`hidden sm:block absolute right-0 mt-2 w-96 bg-white text-black rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50 transition-all duration-300 ${
+                className={`hidden sm:block absolute right-0 top-[calc(100%+8px)] w-[360px] max-w-[calc(100vw-24px)] overflow-hidden rounded-[24px] bg-white/85 backdrop-blur-2xl backdrop-saturate-150 border border-white/60 ring-1 ring-black/5 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)] z-50 transition-all duration-300 p-3 ${
                     isOpen
                         ? 'opacity-100 scale-100 pointer-events-auto'
                         : 'opacity-0 scale-95 pointer-events-none'
@@ -193,7 +226,7 @@ export function NotificationPanel({
                 <div
                     ref={desktopListRef}
                     onScroll={() => handleScroll(desktopListRef.current)}
-                    className="max-h-104 overflow-y-auto divide-y divide-gray-50"
+                    className="max-h-96 overflow-y-auto space-y-2 pr-0.5"
                 >
                     <ListContent />
                 </div>
@@ -207,27 +240,28 @@ export function NotificationPanel({
                 onClick={handleToggle}
             />
 
-            {/* ── MOBILE: bottom sheet ── */}
+            {/* ── MOBILE: bottom sheet con el mismo material translúcido ── */}
             <div
                 onMouseDown={(e) => e.stopPropagation()}
-                className={`sm:hidden fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl shadow-2xl overflow-hidden transition-[transform,visibility] duration-300 ${
+                className={`sm:hidden fixed inset-x-0 bottom-0 z-50 bg-white/85 backdrop-blur-2xl backdrop-saturate-150 border-t border-white/60 ring-1 ring-black/5 rounded-t-[24px] shadow-[0_-20px_50px_-12px_rgba(0,0,0,0.25)] overflow-hidden transition-[transform,visibility] duration-300 ${
                     isOpen ? 'translate-y-0' : 'invisible translate-y-full'
                 }`}
             >
                 {/* Drag handle */}
-                <div className="flex justify-center pt-3 pb-1 bg-white">
-                    <div className="w-10 h-1 rounded-full bg-gray-300" />
+                <div className="flex justify-center pt-3 pb-1">
+                    <div className="w-10 h-1 rounded-full bg-slate-300" />
                 </div>
 
-                <PanelHeader />
-
-                <div
-                    ref={mobileListRef}
-                    onScroll={() => handleScroll(mobileListRef.current)}
-                    style={{ maxHeight: '65vh', overflowY: 'scroll', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
-                    className="divide-y divide-gray-50 overscroll-contain pb-16"
-                >
-                    <ListContent />
+                <div className="px-3 pb-3">
+                    <PanelHeader />
+                    <div
+                        ref={mobileListRef}
+                        onScroll={() => handleScroll(mobileListRef.current)}
+                        style={{ maxHeight: '65vh', overflowY: 'scroll', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
+                        className="space-y-2 overscroll-contain pb-16"
+                    >
+                        <ListContent />
+                    </div>
                 </div>
             </div>
 

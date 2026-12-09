@@ -37,6 +37,42 @@ export const formatKeys = (keys: number | null | undefined): string => {
     return `${n.toLocaleString('es-CO')} ${Math.abs(n) === 1 ? 'llave' : 'llaves'}`;
 };
 
+export interface KeysCoverageInput {
+    /** Precio en pesos (no centavos) — así lo trae `ProductSummaryResponseDTO.price`. */
+    price: number;
+    maxKeysAllowed: number;
+    minCashCents: number;
+}
+
+export interface KeysCoverage {
+    hasCoverage: boolean;
+    coverageCents: number;
+    payWithKeysCents: number;
+}
+
+// Cobertura máxima con Llaves de UN producto, con los mismos límites reales que ya usa el
+// backend (`minCashCents`: lo mínimo que siempre se paga en dinero; `maxKeysAllowed`: el tope de
+// llaves que cuentan para ese producto). Sin `availableKeys`, calcula el mejor caso posible para
+// ese producto ("Con Llaves, desde $X" — no para un usuario en concreto, solo si el producto en
+// sí lo permite); con `availableKeys`, lo recorta además al saldo real de quien mira la tarjeta.
+// El número final y autoritativo de cuánto cubre una compra sigue siendo el que calcula el
+// backend en el checkout (`usePurchaseQuote`); esto es una vista previa de catálogo, no un
+// reemplazo de esa cotización.
+export function computeKeysCoverage(
+    product: KeysCoverageInput,
+    availableKeys: number = Infinity
+): KeysCoverage {
+    const priceCents = product.price * 100;
+    const maxCoverableCents = Math.max(0, priceCents - product.minCashCents);
+    const eligibleKeys = Math.min(availableKeys, product.maxKeysAllowed);
+    const coverageCents = Math.min(maxCoverableCents, Math.max(0, eligibleKeys) * CENTS_PER_KEY);
+    return {
+        hasCoverage: coverageCents > 0,
+        coverageCents,
+        payWithKeysCents: priceCents - coverageCents,
+    };
+}
+
 // ─── Fechas (siempre en hora de Colombia) ────────────────────────────────────
 
 export const formatColombiaDate = (iso: string | Date | null | undefined): string => {

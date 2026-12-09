@@ -46,7 +46,6 @@ const PAGES = [
   'src/app/(consumer)/explore/transactions/page.tsx',
   'src/app/(consumer)/games/page.tsx',
   'src/app/(consumer)/games/play/page.tsx',
-  'src/app/(consumer)/plans/mobile-plans/page.tsx',
   'src/app/(consumer)/products/page.tsx',
   'src/app/(consumer)/products/[id]/page.tsx',
   'src/app/(consumer)/purchases/[id]/confirmation/page.tsx',
@@ -61,8 +60,6 @@ const REQUIRED_COMPONENTS = [
   'src/components/bars/NavBarNoAuth.tsx',
   'src/components/Footer.tsx',
   'src/components/consumer/raffles/RaffleDetail.tsx',
-  'src/components/plans/PlanCard.tsx',
-  'src/components/plans/RechargeCard.tsx',
   'src/components/consumer/ads/Sidebar.tsx',
   'src/components/consumer/home/HomePage.tsx',
 ];
@@ -78,8 +75,8 @@ function countBy(items: KnownViolation[]): Map<string, number> {
 describe('alcance del consumidor (spec 012)', () => {
   const scope = consumerScope();
 
-  it('incluye las 30 páginas y los componentes compartidos del alcance', () => {
-    expect(PAGES).toHaveLength(30);
+  it('incluye las 29 páginas y los componentes compartidos del alcance', () => {
+    expect(PAGES).toHaveLength(29);
     expect(PAGES.filter((p) => !scope.includes(p))).toEqual([]);
     expect(REQUIRED_COMPONENTS.filter((c) => !scope.includes(c))).toEqual([]);
   });
