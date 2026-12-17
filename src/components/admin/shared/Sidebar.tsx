@@ -127,7 +127,12 @@ const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
           title: 'Reconocimientos',
           icon: Award,
           href: '/admin/recognitions',
-        }
+        },
+        {
+          title: 'Configuración',
+          icon: Settings,
+          href: '/admin/config',
+        },
       ],
     },
   ];
@@ -137,23 +142,23 @@ const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
           className={`bg-[#041521] shadow-lg h-screen flex flex-col transition-all duration-300 shrink-0 ${
               isCollapsed
                   ? 'w-16 xl:w-20'
-                  : 'w-64 xl:w-72 2xl:w-80'
+                  : 'w-60 xl:w-64'
           } ${className}`}
       >
         {/* Header Fijo adaptativo */}
-        <div className="flex items-center justify-between p-4 xl:p-5 border-b border-white/[0.07] h-16 xl:h-20 shrink-0">
+        <div className="flex items-center justify-between p-4 border-b border-white/[0.07] h-16 shrink-0">
           {!isCollapsed && (
-              <div className="flex items-center gap-2.5 xl:gap-3 overflow-hidden">
+              <div className="flex items-center gap-2.5 overflow-hidden">
                 <img
                     src="/logos/logoDorado.png"
                     alt="VERyGANA"
-                    className="w-8 h-8 xl:w-10 xl:h-10 object-contain shrink-0"
+                    className="w-8 h-8 object-contain shrink-0"
                 />
                 <div className="leading-tight truncate">
-                  <p className="text-base xl:text-lg 2xl:text-xl font-extrabold text-white tracking-tight">
+                  <p className="text-base font-extrabold text-white tracking-tight">
                     VERyGANA
                   </p>
-                  <p className="text-[10px] xl:text-xs text-white/40 font-medium tracking-wide">
+                  <p className="text-[10px] text-white/40 font-medium tracking-wide">
                     Panel administrativo
                   </p>
                 </div>
@@ -166,17 +171,17 @@ const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
               }`}
               title={isCollapsed ? 'Expandir menú' : 'Colapsar menú'}
           >
-            {isCollapsed ? <Menu className="w-5 h-5 xl:w-6 xl:h-6" /> : <X className="w-5 h-5 xl:w-6 xl:h-6" />}
+            {isCollapsed ? <Menu className="w-5 h-5" /> : <X className="w-5 h-5" />}
           </button>
         </div>
 
         {/* Navegación con Scroll y Tamaños Dinámicos */}
-        <div className="flex-1 overflow-y-auto py-3 px-2 xl:py-4 xl:px-3 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
-          <nav className="space-y-4 xl:space-y-6">
+        <div className="flex-1 overflow-y-auto py-3 px-2 scrollbar-thin scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
+          <nav className="space-y-4">
             {menuGroups.map((group, index) => (
-                <div key={index} className="space-y-1 xl:space-y-1.5">
+                <div key={index} className="space-y-1">
                   {group.section && !isCollapsed && (
-                      <p className="px-3 py-1.5 text-[11px] xl:text-xs 2xl:text-sm font-bold text-white/40 uppercase tracking-wider">
+                      <p className="px-3 py-1.5 text-[11px] font-bold text-white/40 uppercase tracking-wider">
                         {group.section}
                       </p>
                   )}
@@ -192,18 +197,18 @@ const Sidebar: React.FC<SidebarProps> = ({ className = '' }) => {
                             key={item.href}
                             href={item.href}
                             title={isCollapsed ? item.title : undefined}
-                            className={`flex items-center px-3 py-2.5 xl:px-4 xl:py-3 rounded-lg border-r-4 whitespace-nowrap text-sm xl:text-base 2xl:text-lg font-medium transition-all duration-200 ${
+                            className={`flex items-center px-3 py-2 rounded-lg border-r-4 whitespace-nowrap text-sm font-medium transition-all duration-200 ${
                                 isActive
                                     ? 'bg-white/10 border-admin-gold text-white font-semibold'
                                     : 'border-transparent text-white/60 hover:bg-white/5 hover:text-white'
                             }`}
                         >
                           <Icon
-                              className={`shrink-0 w-5 h-5 xl:w-6 xl:h-6 ${
+                              className={`shrink-0 w-5 h-5 ${
                                   isActive
                                       ? 'text-admin-gold'
                                       : item.color || 'text-admin-blue'
-                              } ${isCollapsed ? 'mx-auto' : 'mr-3 xl:mr-4'}`}
+                              } ${isCollapsed ? 'mx-auto' : 'mr-3'}`}
                           />
                           {!isCollapsed && (
                               <span className="truncate">{item.title}</span>

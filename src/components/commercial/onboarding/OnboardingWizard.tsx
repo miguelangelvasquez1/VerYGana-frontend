@@ -746,16 +746,23 @@ export function OnboardingWizard({ initialStatus, onCompleted }: Props) {
       )}
 
       {/* Stepper */}
-      <div className="bg-white rounded-lg shadow-md px-3 sm:px-6 py-4 overflow-x-auto sm:overflow-visible">
-        <div className="flex items-center min-w-fit sm:min-w-0">
+      <div className="bg-white rounded-lg shadow-md px-3 sm:px-6 py-4">
+        <div className="grid grid-cols-8 w-full min-w-0">
           {STEP_LABELS.map((label, i) => {
             const done = currentIndex > i;
             const active = currentIndex === i;
             return (
               <React.Fragment key={label}>
-                <div className="flex flex-col items-center gap-1.5 shrink-0">
+                <div className="relative flex flex-col items-center gap-1.5 min-w-0">
+                  {i < STEP_LABELS.length - 1 && (
+                    <div
+                      className={`absolute top-3.5 sm:top-4.5 left-1/2 w-full h-0.5 -translate-y-1/2 transition-all duration-500 ${
+                        done ? "bg-blue-600" : "bg-gray-200"
+                      }`}
+                    />
+                  )}
                   <div
-                    className={`w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-bold transition-all duration-300 ${
+                    className={`relative z-10 w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center font-bold transition-all duration-300 ${
                       done
                         ? "bg-blue-600 text-white shadow-sm"
                         : active
@@ -766,24 +773,20 @@ export function OnboardingWizard({ initialStatus, onCompleted }: Props) {
                     {done ? <Check size={14} strokeWidth={3} className="sm:w-4 sm:h-4" /> : <span className="text-xs sm:text-sm">{i + 1}</span>}
                   </div>
                   <span
-                    className={`text-xs font-semibold hidden sm:block ${
+                    className={`text-[11px] leading-tight font-semibold hidden lg:block text-center wrap-break-word max-w-full px-0.5 ${
                       active ? "text-blue-600" : done ? "text-gray-600" : "text-gray-400"
                     }`}
                   >
                     {label}
                   </span>
                 </div>
-                {i < STEP_LABELS.length - 1 && (
-                  <div
-                    className={`w-4 sm:flex-1 h-0.5 mx-1 sm:mx-3 mb-5 transition-all duration-500 ${
-                      done ? "bg-blue-600" : "bg-gray-200"
-                    }`}
-                  />
-                )}
               </React.Fragment>
             );
           })}
         </div>
+        <p className="mt-3 text-center text-xs font-semibold text-blue-600 lg:hidden">
+          Paso {currentIndex + 1} de {STEP_LABELS.length}: {STEP_LABELS[currentIndex]}
+        </p>
       </div>
 
       <OnboardingRequestsNotice />
