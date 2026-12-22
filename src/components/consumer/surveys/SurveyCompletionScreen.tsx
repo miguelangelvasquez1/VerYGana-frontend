@@ -2,16 +2,19 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { Star } from 'lucide-react';
-import { formatKeys, formatDateTime } from '@/hooks/surveys/surveyUtils';
-import type { SubmissionResult } from '@/types/survey.types';
+import { Star, ChevronRight } from 'lucide-react';
+import { formatKeys, formatDateTime, estimateSurveyMinutes } from '@/hooks/surveys/surveyUtils';
+import type { AvailableSurveyDTO, SubmissionResult } from '@/types/survey.types';
 
 interface Props {
   result: SubmissionResult;
   onClose: () => void;
+  /** Siguiente encuesta recomendada a ofrecer; null si no queda ninguna otra disponible. */
+  nextSurvey?: AvailableSurveyDTO | null;
+  onStartNext?: () => void;
 }
 
-export default function SurveyCompletionScreen({ result, onClose }: Props) {
+export default function SurveyCompletionScreen({ result, onClose, nextSurvey, onStartNext }: Props) {
   const { reward } = result;
 
   return (
@@ -36,9 +39,9 @@ export default function SurveyCompletionScreen({ result, onClose }: Props) {
       {/* Message */}
       <div>
         <h2 className="text-2xl font-bold text-gray-900">
-          ¡Recompensa ganada!
+          +{formatKeys(reward.amountKeys)} llaves añadidas
         </h2>
-        <p className="mt-2 text-sm text-gray-500 max-w-xs">{result.message}</p>
+        <p className="mt-2 text-sm text-gray-600 max-w-xs">{result.message}</p>
       </div>
 
       {/* Reward card */}
@@ -83,10 +86,35 @@ export default function SurveyCompletionScreen({ result, onClose }: Props) {
             : 'Procesando recompensa…'}
       </div>
 
+      {/* Siguiente encuesta recomendada */}
+      {nextSurvey && onStartNext && (
+        <button
+          onClick={onStartNext}
+          className="w-full min-h-11 flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-left transition-colors hover:border-[#03548C]/30 hover:bg-[#03548C]/5 cursor-pointer"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-semibold uppercase tracking-wide text-gray-500">
+              Siguiente recomendada
+            </span>
+            <span className="block truncate text-sm font-semibold text-gray-900">
+              {nextSurvey.title}
+            </span>
+            <span className="block text-xs text-gray-600">
+              +{formatKeys(nextSurvey.totalRewardKeys)} llaves · ≈ {estimateSurveyMinutes(nextSurvey.totalQuestions)} min
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-[#03548C]" aria-hidden="true" />
+        </button>
+      )}
+
       {/* Close */}
       <button
         onClick={onClose}
-        className="mt-2 rounded-xl bg-[#0b1440] px-8 py-3 text-sm font-semibold text-white hover:bg-[#03548C] active:scale-95 transition-all cursor-pointer"
+        className={`min-h-11 rounded-xl px-8 py-3 text-sm font-semibold transition-all cursor-pointer active:scale-95 ${
+          nextSurvey && onStartNext
+            ? 'border border-gray-200 text-gray-700 hover:bg-gray-50'
+            : 'bg-[#0b1440] text-white hover:bg-[#03548C]'
+        }`}
       >
         Continuar
       </button>

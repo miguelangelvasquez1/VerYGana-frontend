@@ -26,30 +26,17 @@ export const BRAND = {
   progreso:       '#00a4ff', // color de progreso / barras destacadas
 } as const
 
+import { LEVEL_COLOR_TOKENS, type LevelColorToken } from './levelColorTokens'
+
 export const LEVEL_ORDER = ['BRONCE', 'PLATA', 'ORO', 'RUBI', 'ESMERALDA', 'DIAMANTE'] as const
 
 export type LevelKey = (typeof LEVEL_ORDER)[number]
 
-export interface LevelTheme {
-  label:  string
-  accent: string          // color sólido para barras, íconos, bordes
-  grad:   [string, string] // gradiente para superficies (hero, badges de nivel)
-  soft:   string          // fondo pálido para chips / círculos de ícono
-  on:     string          // texto legible sobre `soft` o blanco
-  onGrad: string          // texto/ícono legible sobre el gradiente
-}
-
-// Cada nivel conserva su color característico (metal / gema) en una versión
-// más elegante: tonos joya profundos y desaturados con gradientes nobles.
-// Oro reutiliza el dorado de marca y Diamante el azul claro.
-export const LEVEL_THEME: Record<string, LevelTheme> = {
-  BRONCE:    { label: 'Bronce',    accent: '#C0803C', grad: ['#9A5C22', '#E0A15C'], soft: '#F8EFE0', on: '#8A551E', onGrad: '#FFFFFF' },
-  PLATA:     { label: 'Plata',     accent: '#7E8B99', grad: ['#6B7885', '#B0BCC8'], soft: '#EEF1F4', on: '#455059', onGrad: '#FFFFFF' },
-  ORO:       { label: 'Oro',       accent: '#C9A227', grad: ['#B0810E', '#F0C845'], soft: '#F9F1D8', on: '#6E5410', onGrad: '#4A3A00' },
-  RUBI:      { label: 'Rubí',      accent: '#B31E48', grad: ['#8A1435', '#C63763'], soft: '#F9E6EC', on: '#7C1735', onGrad: '#FFFFFF' },
-  ESMERALDA: { label: 'Esmeralda', accent: '#0F8A60', grad: ['#0B6A49', '#1CA87A'], soft: '#E2F3EC', on: '#0A5039', onGrad: '#FFFFFF' },
-  DIAMANTE:  { label: 'Diamante',  accent: '#2E8FD4', grad: ['#2C6FAF', '#79C6F2'], soft: '#E8F3FC', on: '#1C5A8C', onGrad: '#FFFFFF' },
-}
+export type LevelTheme = LevelColorToken
+// Alias de compatibilidad: el resto del código (navbar, gamification, referidos…) sigue
+// importando LEVEL_THEME de aquí; el dato real vive en levelColorTokens.ts (archivo solo de
+// colores, para ajustarlos sin tocar lógica).
+export const LEVEL_THEME: Record<string, LevelTheme> = LEVEL_COLOR_TOKENS
 
 export const levelTheme = (level?: string): LevelTheme =>
   LEVEL_THEME[level ?? ''] ?? LEVEL_THEME.BRONCE
@@ -79,6 +66,40 @@ export const levelSheen = (level?: string, angle = 135): string => {
     `linear-gradient(${angle}deg, ${t.grad[0]}, ${t.grad[1]})`,
   ].join(', ')
 }
+
+// Degradado metálico de 3 tonos (claro/medio/oscuro), para encabezados de sección por nivel.
+export const levelMetalGradient = (level?: string, angle = 135): string => {
+  const t = levelTheme(level)
+  return `linear-gradient(${angle}deg, ${t.metal[0]}, ${t.metal[1]}, ${t.metal[2]})`
+}
+
+// Igual que `levelSheen`, pero sobre el degradado metálico de 3 tonos.
+export const levelMetalSheen = (level?: string, angle = 135): string => {
+  const t = levelTheme(level)
+  return [
+    'linear-gradient(120deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0) 26%, rgba(255,255,255,0) 72%, rgba(255,255,255,0.14) 100%)',
+    `linear-gradient(${angle}deg, ${t.metal[0]}, ${t.metal[1]}, ${t.metal[2]})`,
+  ].join(', ')
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const n = parseInt(hex.replace('#', ''), 16)
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
+
+// Resplandor radial del color del nivel (tono metálico medio), para fundir con un fondo propio
+// (p. ej. el azul marino del encabezado del perfil) sin reemplazarlo. 25–40% de opacidad — un
+// brillo en la esquina, no una mancha — cubre aprox. el tercio derecho del encabezado.
+export const levelGlowOverlay = (level?: string): string => {
+  const t = levelTheme(level)
+  return `radial-gradient(ellipse 70% 100% at 100% 0%, ${hexToRgba(t.metal[1], 0.4)} 0%, ${hexToRgba(t.metal[1], 0.25)} 45%, transparent 80%)`
+}
+
+// Nivel cuyo degradado metálico es claro de cabo a rabo (Oro es la excepción: su `onGrad`
+// ya es oscuro pero conviene tratarlo igual aquí) → necesita texto oscuro en vez de blanco.
+export const levelNeedsDarkText = (level?: string): boolean =>
+  levelTheme(level).onGrad !== '#FFFFFF'
 
 // Sombra interior de bisel para medallones (borde luminoso arriba, oscuro abajo)
 export const MEDALLION_BEVEL =

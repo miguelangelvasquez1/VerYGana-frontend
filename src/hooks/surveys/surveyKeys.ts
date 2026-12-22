@@ -8,7 +8,7 @@ import type { SurveyStatus } from '@/types/survey.types';
  *
  * Hierarchy:
  *   ['surveys']
- *     ['surveys', 'list', { page, size }]
+ *     ['surveys', 'list']            — todas las encuestas disponibles (ver useAllAvailableSurveys)
  *     ['surveys', 'detail', id]
  *     ['surveys', 'rewards', 'summary']
  *     ['surveys', 'admin']
@@ -21,10 +21,8 @@ export const surveyKeys = {
 
   // ── User ──────────────────────────────────────────────────────────────────
 
+  /** También es la query key completa de `useAllAvailableSurveys` (sin sufijo). */
   lists: () => [...surveyKeys.all, 'list'] as const,
-
-  list: (page: number, size: number) =>
-    [...surveyKeys.lists(), { page, size }] as const,
 
   details: () => [...surveyKeys.all, 'detail'] as const,
 

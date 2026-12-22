@@ -23,6 +23,18 @@
   }
 }
 
+/* Páginas de juego a pantalla completa (hoy /pet y /games/play): el contenedor de contenido del
+   layout de consumidor deja de compartir alto con el pie (`flex-1`, que se reparte con el <Footer>)
+   y pasa a tomar el 100% del alto disponible bajo la navbar, como antes de que el pie fuera global.
+   El pie no desaparece: queda justo debajo, fuera de la pantalla, y se alcanza con scroll. Sin media
+   query (a diferencia de `immersive`/`immersive-portrait`): aplica en cualquier dispositivo, no solo
+   en celular táctil. */
+@custom-variant full-bleed {
+  :where(body:has([data-immersive])) & {
+    @slot;
+  }
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -281,5 +293,155 @@ input:-webkit-autofill:active {
   .pet-rotate-hint {
     animation: none;
     transform: rotate(-90deg);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Brillo metálico animado — insignia/anillo/barra de nivel: un destello
+   diagonal que cruza el elemento una vez cada ~6s. Puro CSS (sin JS ni
+   librería): el elemento que lo use necesita `position: relative` y
+   `overflow: hidden` propios (las formas redondeadas recortan el destello).
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@keyframes level-shine-sweep {
+  0% {
+    transform: translateX(-120%) rotate(8deg);
+  }
+  16%,
+  100% {
+    transform: translateX(120%) rotate(8deg);
+  }
+}
+
+.level-shine::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    100deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 58%
+  );
+  animation: level-shine-sweep 6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-shine::after {
+    animation: none;
+    transform: translateX(20%) rotate(8deg);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Manchas de luz del banner de encabezado de sección (SectionBanner): tres
+   círculos difuminados que se desplazan muy lento, en bucle. Puro CSS.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@keyframes blob-1 {
+  to {
+    transform: translate(-140px, 50px) scale(1.15);
+  }
+}
+@keyframes blob-2 {
+  to {
+    transform: translate(160px, -30px) scale(0.9);
+  }
+}
+@keyframes blob-3 {
+  to {
+    transform: translate(-90px, 60px) scale(1.2);
+  }
+}
+.animate-blob-1 {
+  animation: blob-1 16s ease-in-out infinite alternate;
+}
+.animate-blob-2 {
+  animation: blob-2 20s ease-in-out infinite alternate;
+}
+.animate-blob-3 {
+  animation: blob-3 18s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-blob-1,
+  .animate-blob-2,
+  .animate-blob-3 {
+    animation: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Shimmer del relleno de la barra de progreso de nivel: un brillo sutil
+   cada ~4s (distinto del sweep de .level-shine, que es cada 6s y lo usan el
+   anillo del avatar y el badge — no se le cambia el tiempo para no afectar
+   a esos otros usos). El elemento necesita `position: relative` y
+   `overflow: hidden` propios.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@keyframes level-progress-shimmer-sweep {
+  0%,
+  10% {
+    transform: translateX(-120%) rotate(8deg);
+  }
+  35%,
+  100% {
+    transform: translateX(120%) rotate(8deg);
+  }
+}
+
+.level-progress-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  background: linear-gradient(
+    100deg,
+    transparent 42%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 58%
+  );
+  animation: level-progress-shimmer-sweep 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-progress-shimmer::after {
+    animation: none;
+    transform: translateX(20%) rotate(8deg);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Llama de la "racha" del home (hero con sesión): jitter de escala/rotación
+   para simular una llama encendida. Se aplica solo cuando la racha > 0 — ver
+   HomePage.tsx, que también deja el ícono gris y sin esta clase cuando está
+   apagada.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+@keyframes flame-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  25% {
+    transform: scale(1.1) rotate(1deg);
+  }
+  50% {
+    transform: scale(0.94) rotate(-1deg);
+  }
+  75% {
+    transform: scale(1.06) rotate(2deg);
+  }
+}
+
+.flame-flicker {
+  display: inline-block;
+  transform-origin: 50% 90%;
+  animation: flame-flicker 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flame-flicker {
+    animation: none;
   }
 }

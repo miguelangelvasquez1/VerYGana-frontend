@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion, type Variants } from 'framer-motion';
 import {
   Users, Gift, Trophy, TrendingUp, UserPlus,
-  Share2, CheckCircle, Clock, Loader2, MapPin, Ticket
+  Share2, CheckCircle, Clock, Loader2, MapPin, Ticket, MessageCircle
 } from 'lucide-react';
 
 import ReferralCodeBox      from '@/components/referrals/ReferralCodeBox';
@@ -13,6 +13,7 @@ import ReferralStatCard     from '@/components/referrals/ReferralStatCard';
 import ReferralShareButtons from '@/components/referrals/ReferralShareButtons';
 import ReferralTierCard, { TIER_CONFIG } from '@/components/referrals/ReferralTierCard';
 import { tierTheme, levelSheen, LEVEL_BY_LABEL, MEDALLION_BEVEL } from '@/components/levels/levelTheme';
+import { buildShareUrls, getPublicSiteUrl } from '@/lib/sharing/shareLinks';
 import { type ReferralInfoDTO, type ReferralItemDTO, getMyReferrals } from '@/services/ReferralService';
 
 // ─── Tokens de animación (curvas fuertes, duraciones cortas) ──────────────────
@@ -41,9 +42,16 @@ const TIERS = [
 const TABS = [
   { id: 'dashboard', label: 'Resumen',      icon: TrendingUp },
   { id: 'invite',    label: 'Invitar',       icon: UserPlus   },
-  { id: 'referrals', label: 'Mis Referidos', icon: Users      },
+  { id: 'referrals', label: 'Mis amigos',    icon: Users      },
   { id: 'rewards',   label: 'Recompensas',   icon: Gift       },
 ];
+
+// Mensaje del botón principal de WhatsApp, con el código incluido; la grilla secundaria de
+// compartir (Facebook/Twitter/Email) usa su propio mensaje genérico.
+function buildWhatsappShareUrl(referralCode: string, referralLink: string): string {
+  const message = `¡Únete a VerYGana con mi código ${referralCode} y participa en rifas!`;
+  return buildShareUrls(message, referralLink).whatsapp;
+}
 
 const USER_STATE_LABEL: Record<string, { label: string; className: string }> = {
   ACTIVE:   { label: 'Activo',    className: 'bg-green-100 text-green-800'   },
@@ -64,7 +72,9 @@ function getNextTier(total: number) {
   const idx = TIERS.indexOf(cur);
   return idx < TIERS.length - 1 ? TIERS[idx + 1] : null;
 }
-function getTotalTickets(total: number) {
+// Exportado para que referrals/page.tsx pueda mostrar el mismo total en el slot destacado del
+// encabezado, sin duplicar la lógica de niveles.
+export function getTotalTickets(total: number) {
   const tier = getCurrentTier(total);
   return tier ? total * tier.ticketsPerReferral : total;
 }
@@ -77,8 +87,7 @@ interface Props {
 export default function ReferralPageShell({ info }: Props) {
   const reduce = useReducedMotion();
   const [activeTab, setActiveTab]     = useState('dashboard');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteMessage, setInviteMessage] = useState('');
+  const [showQrMobile, setShowQrMobile] = useState(false);
 
   const [referrals, setReferrals]               = useState<ReferralItemDTO[]>([]);
   const [loadingReferrals, setLoadingReferrals] = useState(false);
@@ -106,26 +115,25 @@ export default function ReferralPageShell({ info }: Props) {
   const nextTier     = getNextTier(info.totalReferrals);
   const totalTickets = getTotalTickets(info.totalReferrals);
 
-  const sendInvite = () => {
-    alert('¡Invitación enviada correctamente!');
-    setInviteEmail('');
-    setInviteMessage('');
-  };
+  // El enlace lo construye el front con su propia URL pública (NEXT_PUBLIC_SITE_URL) en vez de
+  // usar `info.referralLink` tal cual: ese campo viaja con el host con el que la API lo armó en
+  // el servidor, que no es necesariamente el host desde el que el usuario ve el front hoy.
+  const referralLink = `${getPublicSiteUrl()}/register?ref=${info.referralCode}`;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
 
       {/* Tabs */}
       <div className="bg-white rounded-xl shadow-sm border mb-8">
-        <div className="flex overflow-x-auto">
+        <div className="flex overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map(({ id, label, icon: Icon }) => (
             <motion.button
               key={id}
               onClick={() => setActiveTab(id)}
               whileTap={reduce ? undefined : { scale: 0.97 }}
               transition={{ duration: 0.15, ease: EASE_OUT }}
-              className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors duration-200 ${
-                activeTab === id ? 'text-[#00a4ff]' : 'text-gray-500 hover:text-gray-700'
+              className={`relative flex-1 min-w-max flex items-center justify-center gap-2 px-6 py-4 font-medium transition-colors duration-200 min-h-11 ${
+                activeTab === id ? 'text-[#00a4ff]' : 'text-gray-600 hover:text-gray-800'
               }`}
             >
               <Icon className="w-4 h-4" />
@@ -133,7 +141,7 @@ export default function ReferralPageShell({ info }: Props) {
               {activeTab === id && (
                 <motion.span
                   layoutId="ref-tab-underline"
-                  className="absolute left-4 right-4 -bottom-px h-0.5 rounded-full"
+                  className="absolute left-4 right-4 -bottom-px h-1 rounded-full"
                   style={{ background: 'linear-gradient(90deg, #0089d6, #00a4ff)' }}
                   transition={reduce ? { duration: 0 } : { type: 'spring', duration: 0.5, bounce: 0.18 }}
                 />
@@ -147,8 +155,48 @@ export default function ReferralPageShell({ info }: Props) {
 
       {/* ── Dashboard ── */}
       {activeTab === 'dashboard' && (
-        <motion.div key="dashboard" className="space-y-8" variants={panelV} initial={reduce ? false : 'hidden'} animate="show" exit="exit">
-          <motion.div variants={listV} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <motion.div key="dashboard" className="space-y-6" variants={panelV} initial={reduce ? false : 'hidden'} animate="show" exit="exit">
+
+          {/* Invitar: primero y visible de entrada, sin tener que ir a la pestaña "Invitar".
+              Sin título propio: el hero de la página ya dice "Invita amigos y gana recompensas". */}
+          <motion.div variants={itemV} className="bg-white rounded-xl border shadow-sm p-5 sm:p-6">
+            <div className="flex flex-col lg:flex-row items-center gap-6">
+              <div className="flex-1 w-full space-y-3">
+                <ReferralCodeBox referralCode={info.referralCode} referralLink={referralLink} />
+                <a
+                  href={buildWhatsappShareUrl(info.referralCode, referralLink)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-[#25D366] text-white font-semibold rounded-lg hover:bg-[#1ebe5a] transition-colors"
+                >
+                  <MessageCircle className="w-5 h-5" />
+                  Compartir por WhatsApp
+                </a>
+
+                {/* Móvil/tablet (<lg): el QR queda oculto detrás de un botón, para no empujar
+                    el CTA de WhatsApp fuera de la pantalla inicial. */}
+                <div className="lg:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowQrMobile((v) => !v)}
+                    className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 text-sm font-medium text-[#03548C] border border-[#03548C]/30 rounded-lg hover:bg-[#03548C]/5 transition-colors cursor-pointer"
+                  >
+                    {showQrMobile ? 'Ocultar QR' : 'Mostrar QR'}
+                  </button>
+                  {showQrMobile && (
+                    <div className="mt-4 flex justify-center">
+                      <ReferralQR base64={info.qrCodeBase64} referralCode={info.referralCode} />
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="hidden lg:block shrink-0">
+                <ReferralQR base64={info.qrCodeBase64} referralCode={info.referralCode} />
+              </div>
+            </div>
+          </motion.div>
+
+          <motion.div variants={listV} className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             <ReferralStatCard
               icon={Users}
               iconBg="bg-[#03548C]/10"
@@ -162,61 +210,41 @@ export default function ReferralPageShell({ info }: Props) {
               iconColor="text-[#c9a227]"
               value={totalTickets}
               label="Tickets ganados"
-              badge={`${currentTier?.ticketsPerReferral} por referido`}
-            />
-            <ReferralStatCard
-              icon={(currentTier ? (TIER_CONFIG[currentTier.level] ?? TIER_CONFIG.Bronce) : TIER_CONFIG.Bronce).Icon}
-              iconStyle={{
-                background: (currentTier ? (TIER_CONFIG[currentTier.level] ?? TIER_CONFIG.Bronce) : TIER_CONFIG.Bronce).bg,
-                color: (currentTier ? (TIER_CONFIG[currentTier.level] ?? TIER_CONFIG.Bronce) : TIER_CONFIG.Bronce).bar,
-              }}
-              value={currentTier?.level ?? 'Bronce'}
-              label="Nivel actual"
-              badge={nextTier ? `${nextTier.minReferrals - info.totalReferrals} para ${nextTier.level}` : 'Máximo'}
             />
           </motion.div>
 
-          {/* Progreso */}
+          {/* Nivel: una sola tarjeta (fusiona la que repetía "Bronce" + medalla de la grilla de
+              arriba); la medalla va junto al nombre del nivel, no en un círculo aparte. */}
           {(() => {
             const t = tierTheme(currentTier?.level);
             const levelKey = LEVEL_BY_LABEL[currentTier?.level ?? 'Bronce'];
             const CurIcon = (currentTier ? (TIER_CONFIG[currentTier.level] ?? TIER_CONFIG.Bronce) : TIER_CONFIG.Bronce).Icon;
+            const ticketsPerFriend = currentTier?.ticketsPerReferral ?? 1;
             return (
-              <motion.div variants={itemV} className="bg-white rounded-xl border shadow-sm p-6">
-                {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-                  <div>
-                    <p className="text-gray-500" style={{ fontSize: 11, margin: '0 0 6px', letterSpacing: '0.16em', textTransform: 'uppercase', fontWeight: 600 }}>
-                      Nivel de referidos
-                    </p>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className="text-gray-900" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.01em' }}>{currentTier?.level ?? '—'}</span>
-                      <span style={{ fontSize: 12, fontWeight: 600, background: t.soft, color: t.on, padding: '3px 10px', borderRadius: 999, fontVariantNumeric: 'tabular-nums' }}>
-                        ×{currentTier?.ticketsPerReferral ?? 1} tickets
-                      </span>
-                    </div>
-                  </div>
+              <motion.div variants={itemV} className="bg-white rounded-xl border shadow-sm p-4">
+                <p className="text-gray-500" style={{ fontSize: 11, margin: '0 0 6px', letterSpacing: '0.16em', textTransform: 'uppercase', fontWeight: 600 }}>
+                  Nivel de referidos
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                   <div style={{
-                    width: 52, height: 52, borderRadius: '50%',
+                    width: 32, height: 32, borderRadius: '50%',
                     background: levelSheen(levelKey),
-                    boxShadow: `${MEDALLION_BEVEL}, 0 8px 20px ${t.accent}33`,
+                    boxShadow: `${MEDALLION_BEVEL}, 0 4px 10px ${t.accent}33`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    flexShrink: 0,
                   }}>
-                    <CurIcon style={{ width: 24, height: 24, color: t.onGrad, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />
+                    <CurIcon style={{ width: 16, height: 16, color: t.onGrad, filter: 'drop-shadow(0 1px 1px rgba(0,0,0,0.25))' }} />
                   </div>
+                  <span className="text-gray-900" style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.01em' }}>{currentTier?.level ?? '—'}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, background: t.soft, color: t.on, padding: '3px 10px', borderRadius: 999, fontVariantNumeric: 'tabular-nums' }}>
+                    {ticketsPerFriend} ticket{ticketsPerFriend > 1 ? 's' : ''} por amigo
+                  </span>
                 </div>
-
-                {/* Métricas */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: '1rem' }}>
-                  <div className="bg-gray-50" style={{ borderRadius: 12, padding: 14 }}>
-                    <p className="text-gray-500" style={{ fontSize: 11, margin: '0 0 4px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Referidos totales</p>
-                    <p className="text-gray-900" style={{ fontSize: 20, fontWeight: 600, margin: 0, fontVariantNumeric: 'tabular-nums' }}>{info.totalReferrals}</p>
-                  </div>
-                  <div className="bg-gray-50" style={{ borderRadius: 12, padding: 14 }}>
-                    <p className="text-gray-500" style={{ fontSize: 11, margin: '0 0 4px', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>Tickets ganados</p>
-                    <p style={{ fontSize: 20, fontWeight: 600, margin: 0, color: '#c9a227', fontVariantNumeric: 'tabular-nums' }}>{totalTickets}</p>
-                  </div>
-                </div>
+                <p className="text-gray-500 text-sm mt-1.5" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {nextTier
+                    ? `${nextTier.level}: ${nextTier.minReferrals} amigo${nextTier.minReferrals === 1 ? '' : 's'}`
+                    : 'Nivel máximo alcanzado'}
+                </p>
               </motion.div>
             );
           })()}
@@ -226,55 +254,9 @@ export default function ReferralPageShell({ info }: Props) {
       {/* ── Invite ── */}
       {activeTab === 'invite' && (
         <motion.div key="invite" className="space-y-8" variants={panelV} initial={reduce ? false : 'hidden'} animate="show" exit="exit">
-          <motion.div variants={itemV} className="bg-white rounded-xl p-8 shadow-sm border">
-            <h2 className="text-2xl font-bold text-gray-900 mb-8 text-center">Tu código de referido</h2>
-            <div className="flex flex-col lg:flex-row items-center gap-10">
-              <div className="flex-1 w-full">
-                <ReferralCodeBox referralCode={info.referralCode} referralLink={info.referralLink} />
-              </div>
-              <ReferralQR base64={info.qrCodeBase64} referralCode={info.referralCode} />
-            </div>
-          </motion.div>
-
-          <motion.div variants={itemV} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="bg-white rounded-xl p-6 shadow-sm border">
-              <h3 className="text-xl font-semibold mb-6">Compartir en redes sociales</h3>
-              <ReferralShareButtons referralLink={info.referralLink} />
-            </div>
-            <div className="bg-white rounded-xl p-6 shadow-sm border">
-              <h3 className="text-xl font-semibold mb-6">Invitación personalizada</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Email del amigo</label>
-                  <input
-                    type="email"
-                    value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
-                    placeholder="amigo@ejemplo.com"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#03548C] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Mensaje (opcional)</label>
-                  <textarea
-                    value={inviteMessage}
-                    onChange={(e) => setInviteMessage(e.target.value)}
-                    placeholder="¡Hola! Te invito a conocer esta increíble plataforma..."
-                    rows={3}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#03548C] outline-none resize-none"
-                  />
-                </div>
-                <motion.button
-                  onClick={sendInvite}
-                  disabled={!inviteEmail}
-                  whileTap={reduce ? undefined : { scale: 0.98 }}
-                  transition={{ duration: 0.15, ease: EASE_OUT }}
-                  className="w-full px-6 py-3 bg-[#03548C] text-white rounded-lg hover:bg-[#0b1440] disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
-                >
-                  Enviar invitación
-                </motion.button>
-              </div>
-            </div>
+          <motion.div variants={itemV} className="max-w-xl mx-auto w-full bg-white rounded-xl p-6 shadow-sm border">
+            <h3 className="text-xl font-semibold mb-6">Compartir en redes sociales</h3>
+            <ReferralShareButtons referralLink={referralLink} />
           </motion.div>
 
           <motion.div variants={itemV} className="rounded-xl p-8 border" style={{ background: 'linear-gradient(135deg, #EAF4FB, #F3F8FC)', borderColor: '#DCEAF5' }}>
@@ -305,7 +287,7 @@ export default function ReferralPageShell({ info }: Props) {
       {activeTab === 'referrals' && (
         <motion.div key="referrals" variants={panelV} initial={reduce ? false : 'hidden'} animate="show" exit="exit" className="bg-white rounded-xl shadow-sm border overflow-hidden">
           <div className="p-6 border-b border-gray-200">
-            <h3 className="text-xl font-semibold">Mis Referidos ({info.totalReferrals})</h3>
+            <h3 className="text-xl font-semibold">Mis amigos ({info.totalReferrals})</h3>
             <p className="text-gray-600 mt-1">Personas que se registraron con tu código</p>
           </div>
 
@@ -325,10 +307,10 @@ export default function ReferralPageShell({ info }: Props) {
               <p className="text-gray-500 font-medium">Aún no tienes referidos</p>
               <p className="text-gray-400 text-sm mt-1">Comparte tu código y aparecerán aquí</p>
               <motion.button
-                onClick={() => setActiveTab('invite')}
+                onClick={() => setActiveTab('dashboard')}
                 whileTap={reduce ? undefined : { scale: 0.96 }}
                 transition={{ duration: 0.15, ease: EASE_OUT }}
-                className="mt-4 px-6 py-2 bg-[#03548C] text-white rounded-lg hover:bg-[#0b1440] text-sm transition-colors"
+                className="mt-4 min-h-11 px-6 py-2 bg-[#03548C] text-white rounded-lg hover:bg-[#0b1440] text-sm transition-colors"
               >
                 Invitar amigos
               </motion.button>
@@ -427,10 +409,10 @@ export default function ReferralPageShell({ info }: Props) {
                       Gana <strong>{nextTier.ticketsPerReferral} tickets</strong> por cada referido al alcanzar este nivel.
                     </p>
                     <motion.button
-                      onClick={() => setActiveTab('invite')}
+                      onClick={() => setActiveTab('dashboard')}
                       whileTap={reduce ? undefined : { scale: 0.97 }}
                       transition={{ duration: 0.15, ease: EASE_OUT }}
-                      style={{ background: t.accent, color: t.onGrad, fontWeight: 600, fontSize: 14, padding: '10px 20px', borderRadius: 10, border: 'none', cursor: 'pointer' }}
+                      style={{ background: t.accent, color: t.onGrad, fontWeight: 600, fontSize: 14, padding: '10px 20px', minHeight: 44, borderRadius: 10, border: 'none', cursor: 'pointer' }}
                     >
                       Invitar más amigos
                     </motion.button>
@@ -476,26 +458,6 @@ export default function ReferralPageShell({ info }: Props) {
       )}
 
       </AnimatePresence>
-
-      {/* CTA */}
-      <div className="my-12 relative overflow-hidden bg-linear-to-r from-[#0b1440] via-[#03548C] to-[#0b1440] rounded-2xl p-8 md:p-12 text-white text-center">
-        <div className="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-16 -left-16 w-48 h-48 rounded-full bg-white/5" />
-        <div className="relative">
-          <h3 className="text-2xl md:text-3xl font-bold mb-4">¡Gana tickets invitando amigos!</h3>
-          <p className="text-lg mb-8 text-white/70">
-            Cada amigo que se registre con tu código te da {currentTier?.ticketsPerReferral ?? 1} ticket{(currentTier?.ticketsPerReferral ?? 1) > 1 ? 's' : ''} de rifa
-          </p>
-          <motion.button
-            onClick={() => setActiveTab('invite')}
-            whileTap={reduce ? undefined : { scale: 0.96 }}
-            transition={{ duration: 0.15, ease: EASE_OUT }}
-            className="px-8 py-3 bg-white text-[#03548C] font-bold rounded-full hover:bg-gray-100 transition-colors"
-          >
-            Invitar amigos
-          </motion.button>
-        </div>
-      </div>
 
     </div>
   );

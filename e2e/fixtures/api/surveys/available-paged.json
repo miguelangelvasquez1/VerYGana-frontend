@@ -1,31 +1,21 @@
 {
   "data": [
-    {
-      "id": 1,
-      "title": "Encuesta de hábitos de compra",
-      "description": "Cuéntanos cómo compras en línea.",
-      "totalRewardKeys": 15,
-      "totalQuestions": 5,
-      "maxResponses": 100,
-      "responseCount": 20,
-      "endsAt": "2026-12-31T23:59:59"
-    },
-    {
-      "id": 2,
-      "title": "Encuesta de entretenimiento",
-      "description": null,
-      "totalRewardKeys": 8,
-      "totalQuestions": 3,
-      "maxResponses": null,
-      "responseCount": null,
-      "endsAt": null
-    }
+    { "id": 1, "title": "Encuesta de hábitos de compra", "description": "Cuéntanos cómo compras en línea.", "totalRewardKeys": 15, "totalQuestions": 5, "maxResponses": 100, "responseCount": 20, "endsAt": "2026-12-31T23:59:59" },
+    { "id": 2, "title": "Encuesta de entretenimiento", "description": null, "totalRewardKeys": 8, "totalQuestions": 3, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 3, "title": "Encuesta de movilidad urbana", "description": "Cómo te mueves por la ciudad.", "totalRewardKeys": 10, "totalQuestions": 4, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 4, "title": "Encuesta de alimentación", "description": null, "totalRewardKeys": 12, "totalQuestions": 6, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 5, "title": "Encuesta de redes sociales", "description": "Tu uso diario de redes sociales.", "totalRewardKeys": 6, "totalQuestions": 2, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 6, "title": "Encuesta de viajes", "description": null, "totalRewardKeys": 20, "totalQuestions": 8, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 7, "title": "Encuesta de tecnología", "description": "Qué dispositivos usas a diario.", "totalRewardKeys": 9, "totalQuestions": 3, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 8, "title": "Encuesta de salud", "description": null, "totalRewardKeys": 14, "totalQuestions": 5, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 9, "title": "Encuesta de educación", "description": "Tu experiencia con cursos en línea.", "totalRewardKeys": 11, "totalQuestions": 4, "maxResponses": null, "responseCount": null, "endsAt": null },
+    { "id": 10, "title": "Encuesta de finanzas personales", "description": null, "totalRewardKeys": 18, "totalQuestions": 7, "maxResponses": null, "responseCount": null, "endsAt": null }
   ],
   "meta": {
     "page": 0,
-    "size": 8,
-    "totalElements": 20,
-    "totalPages": 3,
+    "size": 9,
+    "totalElements": 10,
+    "totalPages": 2,
     "hasNext": true,
     "hasPrevious": false,
     "sorted": true

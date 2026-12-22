@@ -95,7 +95,7 @@ export function TaxProfileQueue({ status, page }: { status: QueueStatus; page: n
       ) : (
         <>
           <Ledger>
-            <LedgerTable>
+            <LedgerTable label="Cola de perfiles tributarios">
               <LedgerHead>
                 <ThSpine />
                 <Th>{T.columnCompany}</Th>

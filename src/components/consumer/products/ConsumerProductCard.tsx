@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Star, Heart, Building2 } from "lucide-react";
+import { Star, Heart, Building2, Package } from "lucide-react";
 
 import { ProductSummaryResponseDTO } from "@/types/products/Product.types";
 import { AddToCartButton } from "./AddToCartButton";
@@ -12,18 +12,36 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useActiveKeyPromotions } from "@/hooks/keys/useKeyPromotions";
 import { KeyPromotionBadge } from "./KeyPromotionBadge";
 import { KeysDiscountTag } from "@/components/shared/KeysDiscountTag";
+import { computeKeysCoverage, formatCopCents } from "@/utils/keys";
 
 interface ConsumerProductCardProps {
   product: ProductSummaryResponseDTO;
 }
 
 const ConsumerProductCard: React.FC<ConsumerProductCardProps> = ({ product }) => {
-  const { role } = useAuth();
+  // Esta tarjeta también se usa en /products, página pública; `false` evita que useAuth
+  // mande a /login a quien la mira sin sesión.
+  const { role } = useAuth(false);
   const { isFavorite, toggleFavorite } = useFavorites();
   const { byProductId } = useActiveKeyPromotions();
   const promotion = byProductId.get(product.id);
   // Con promoción vigente el tope sube del ordinario al de la promoción.
   const keysPct = promotion ? Math.max(promotion.keysPct, product.maxKeysPct) : product.maxKeysPct;
+  // Mejor caso para este producto (sin saldo de nadie en particular): "Con Llaves, desde $X".
+  // El tope real para una compra concreta lo da siempre la cotización del checkout.
+  const { hasCoverage, payWithKeysCents } = computeKeysCoverage(product);
+
+  // `imageUrl` puede llegar vacío, nulo o roto (comercio sin foto subida, CDN caído):
+  // `<Image>` de next/image lanza un error de consola con `src=""`, así que nunca se
+  // renderiza sin validar primero.
+  const hasValidImageUrl = typeof product.imageUrl === "string" && product.imageUrl.trim().length > 0;
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [product.imageUrl]);
+
+  const showImage = hasValidImageUrl && !imgError;
 
   return (
     // Tarjeta con enlace extendido: un enlace vacío con `aria-label` cubre toda la tarjeta y navega al producto;
@@ -31,13 +49,20 @@ const ConsumerProductCard: React.FC<ConsumerProductCardProps> = ({ product }) =>
     <div className="relative bg-white border border-gray-300 rounded-2xl shadow-md hover:shadow-xl active:shadow-xl transition-all duration-300 hover:scale-[1.02] cursor-pointer overflow-hidden flex flex-col">
       {/* Image */}
       <div className="relative w-full aspect-square bg-gray-100 overflow-hidden">
-        <Image
-          src={product.imageUrl}
-          alt={product.name}
-          fill
-          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-          className="object-cover object-center"
-        />
+        {showImage ? (
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            className="object-cover object-center"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200/70">
+            <Package className="w-10 h-10 text-slate-400/80" />
+          </div>
+        )}
 
         <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent" />
 
@@ -67,7 +92,10 @@ const ConsumerProductCard: React.FC<ConsumerProductCardProps> = ({ product }) =>
 
       {/* Content */}
       <div className="p-3 sm:p-4 space-y-2 sm:space-y-3 flex flex-col flex-1">
-        <h3 className="text-sm sm:text-base font-semibold text-gray-800 line-clamp-2 leading-snug">
+        <h3
+          title={product.name}
+          className="text-sm sm:text-base font-semibold text-gray-800 line-clamp-2 leading-snug"
+        >
           {product.name}
         </h3>
 
@@ -78,27 +106,36 @@ const ConsumerProductCard: React.FC<ConsumerProductCardProps> = ({ product }) =>
             minimumFractionDigits: 0,
           }).format(product.price)}
         </p>
+        {hasCoverage && (
+          <p className="text-xs sm:text-sm font-semibold text-green-700">
+            Con Llaves, desde {formatCopCents(payWithKeysCents)}
+          </p>
+        )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-1">
-          <div className="flex items-center gap-0.5 sm:gap-1">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <Star
-                key={i}
-                className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
-                  i < Math.round(product.averageRate ?? 0)
-                    ? "fill-yellow-400 text-yellow-400"
-                    : "text-gray-200"
-                }`}
-              />
-            ))}
-            <span className="text-xs sm:text-sm text-gray-600 font-medium ml-0.5 sm:ml-1">
+        {product.reviewCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0">
+            <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star
+                  key={i}
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${
+                    i < Math.round(product.averageRate ?? 0)
+                      ? "fill-yellow-400 text-yellow-400"
+                      : "text-gray-200"
+                  }`}
+                />
+              ))}
+            </div>
+            <span className="text-xs sm:text-sm text-gray-600 font-medium whitespace-nowrap">
               {product.averageRate?.toFixed(1) ?? "0.0"}
             </span>
+            <span className="text-xs sm:text-sm text-gray-400 whitespace-nowrap">
+              ({product.reviewCount} {product.reviewCount === 1 ? "reseña" : "reseñas"})
+            </span>
           </div>
-          <span className="text-xs sm:text-sm text-gray-400 sm:ml-0.5">
-            ({product.reviewCount} {product.reviewCount === 1 ? "reseña" : "reseñas"})
-          </span>
-        </div>
+        ) : (
+          <p className="text-xs sm:text-sm text-gray-400">Sin reseñas</p>
+        )}
 
         <div className="flex flex-wrap sm:flex-col items-start gap-1.5 sm:gap-1 w-full min-w-0">
           {product.companyName && (
@@ -106,7 +143,10 @@ const ConsumerProductCard: React.FC<ConsumerProductCardProps> = ({ product }) =>
               href={`/commercial/${product.commercialPublicId}`}
               className="relative z-10 inline-flex items-center min-h-11 lg:min-h-0 min-w-0 max-w-full text-left"
             >
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 min-w-0 max-w-full border border-gray-200 bg-gray-50 text-gray-500 hover:bg-blue-50 hover:border-blue-200 hover:text-cyan-500 transition cursor-pointer">
+              <span
+                title={product.companyName}
+                className="text-xs font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1 min-w-0 max-w-full border border-gray-200 bg-gray-50 text-gray-500 hover:bg-blue-50 hover:border-blue-200 hover:text-cyan-500 transition cursor-pointer"
+              >
                 <Building2 className="w-2.5 h-2.5 shrink-0" />
                 <span className="truncate">{product.companyName}</span>
               </span>

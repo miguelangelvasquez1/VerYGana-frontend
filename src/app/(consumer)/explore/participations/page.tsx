@@ -20,6 +20,9 @@ import { RaffleTicketResponseDTO } from "@/types/raffles/raffleTicket.types";
 import { PagedResponse } from "@/types/Generic.types";
 import { useAuth } from "@/hooks/useAuth";
 import ClaimPrizeModal from "@/components/consumer/raffles/ClaimPrizeModal";
+import SectionBanner from "@/components/consumer/profile/SectionBanner";
+import EmptyState from "@/components/consumer/profile/EmptyState";
+import { Ticket as TicketIcon, Trophy } from "lucide-react";
 
 type MainTab = "BOLETOS" | "PRIZES";
 type RaffleSubTab = "ACTIVE" | "COMPLETED";
@@ -77,53 +80,35 @@ export default function MyParticipationsPage() {
 
   return (
     <>
-      {/* ── HERO ── */}
-      <header className="bg-linear-to-r from-[#0b1440] via-[#03548C] to-[#0b1440] text-white">
-        {/* Decorative circles */}
-        <div className="relative overflow-hidden">
-          <div className="pointer-events-none absolute -top-10 -right-10 w-56 h-56 rounded-full bg-white/5" />
-          <div className="pointer-events-none absolute -bottom-12 -left-8 w-44 h-44 rounded-full bg-white/5" />
-
-          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8">
-            <div className="inline-flex items-center gap-2 bg-white/15 text-white text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
-              🎟️ Historial de participaciones
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">
-              Mis participaciones
-            </h1>
-            <p className="text-white/70 text-sm max-w-md mb-7">
-              Consulta tus boletos activos, rifas finalizadas y todos los premios que has ganado.
-            </p>
-
-            {/* Main tab switcher — integrated in hero */}
-            <div className="flex gap-3">
-              <button
-                onClick={() => setMainTab("BOLETOS")}
-                className={`cursor-pointer flex items-center gap-2 min-h-11 px-6 py-3 rounded-xl font-bold text-sm transition-all shadow-sm ${
-                  mainTab === "BOLETOS"
-                    ? "bg-white text-[#03548C] shadow-md"
-                    : "bg-white/15 text-white hover:bg-white/25"
-                }`}
-              >
-                🎟️ Mis boletos
-              </button>
-              <button
-                onClick={() => setMainTab("PRIZES")}
-                className={`cursor-pointer flex items-center gap-2 min-h-11 px-6 py-3 rounded-xl font-bold text-sm transition-all shadow-sm ${
-                  mainTab === "PRIZES"
-                    ? "bg-white text-[#03548C] shadow-md"
-                    : "bg-white/15 text-white hover:bg-white/25"
-                }`}
-              >
-                🏆 Mis premios
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <SectionBanner
+        icon={TicketIcon}
+        breadcrumb="Mi perfil · Actividad"
+        title="Mis participaciones"
+        description="Consulta tus boletos activos, rifas finalizadas y todos los premios que has ganado."
+      />
 
       {/* ── CONTENT ── */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10">
+      <div className="px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-10">
+
+        {/* Pestañas principales */}
+        <div className="bg-white rounded-2xl shadow-sm border p-1.5 flex gap-1 mb-6">
+          <button
+            onClick={() => setMainTab("BOLETOS")}
+            className={`cursor-pointer flex-1 flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
+              mainTab === "BOLETOS" ? "bg-[#03548C] text-white shadow-sm" : "text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            <TicketIcon className="w-4 h-4" /> Mis boletos
+          </button>
+          <button
+            onClick={() => setMainTab("PRIZES")}
+            className={`cursor-pointer flex-1 flex items-center justify-center gap-2 min-h-11 px-4 py-2.5 rounded-xl font-bold text-sm transition-all ${
+              mainTab === "PRIZES" ? "bg-[#03548C] text-white shadow-sm" : "text-gray-500 hover:text-gray-800"
+            }`}
+          >
+            <Trophy className="w-4 h-4" /> Mis premios
+          </button>
+        </div>
 
         {mainTab === "BOLETOS" ? (
           <>
@@ -142,10 +127,12 @@ export default function MyParticipationsPage() {
 
             <div className="flex flex-col gap-4">
               {raffles.length === 0 && (
-                <div className="text-center py-14">
-                  <div className="text-4xl mb-3">🎟️</div>
-                  <p className="text-gray-500 font-medium">No tienes participaciones en esta categoría</p>
-                </div>
+                <EmptyState
+                  icon={TicketIcon}
+                  title="No tienes participaciones en esta categoría"
+                  description="Participa en una rifa activa para ver tus boletos aquí."
+                  action={{ label: "Ver rifas", href: "/raffles" }}
+                />
               )}
               {raffles.map((r) => (
                 <RaffleCard
@@ -170,10 +157,12 @@ export default function MyParticipationsPage() {
 
             <div className="flex flex-col gap-4">
               {prizes.length === 0 && (
-                <div className="text-center py-14">
-                  <div className="text-4xl mb-3">🏆</div>
-                  <p className="text-gray-500 font-medium">No tienes premios en esta categoría</p>
-                </div>
+                <EmptyState
+                  icon={Trophy}
+                  title="No tienes premios en esta categoría"
+                  description="Gana una rifa para ver tus premios aquí."
+                  action={{ label: "Ver rifas", href: "/raffles" }}
+                />
               )}
               {prizes.map((p) => (
                 <PrizeCard
@@ -275,7 +264,10 @@ function TicketsModal({ raffleId, onClose }: { raffleId: number; onClose: () => 
         className="bg-white w-full md:max-w-5xl rounded-t-2xl md:rounded-2xl overflow-hidden max-h-[90vh] flex flex-col"
       >
         <div className="flex justify-between items-center px-5 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-bold text-gray-900">🎟️ Mis boletos</h2>
+          <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
+            <TicketIcon className="w-5 h-5 text-[#03548C]" aria-hidden="true" />
+            Mis boletos
+          </h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="cursor-pointer text-gray-400 hover:text-gray-600 text-xl leading-none min-h-11 min-w-11 flex items-center justify-center">✕</button>
         </div>
 
@@ -325,8 +317,8 @@ function TicketCard({ ticket }: { ticket: RaffleTicketResponseDTO }) {
           <p className="text-xs mt-2 uppercase">{ticket.source.replace("_", " ")}</p>
           <p className="text-xs mt-1">📅 {new Date(ticket.issuedAt).toLocaleDateString("es-CO")}</p>
           {isWinner && (
-            <div className="mt-3 text-xs font-bold text-white bg-black/70 px-2 py-1 rounded-full inline-block animate-pulse">
-              🏆 GANADOR
+            <div className="mt-3 flex items-center justify-center gap-1 text-xs font-bold text-white bg-black/70 px-2 py-1 rounded-full animate-pulse">
+              <Trophy className="w-3.5 h-3.5" aria-hidden="true" /> GANADOR
             </div>
           )}
         </div>
@@ -362,14 +354,19 @@ function RaffleCard({
               )}
             </div>
 
-            <div className="flex flex-wrap gap-x-4 gap-y-0.5 mt-1.5 text-xs text-gray-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 mt-1.5 text-xs text-gray-500">
               <span>🎲 {raffle.raffleType}</span>
-              <span>🎟️ <span className="font-semibold text-gray-700">{raffle.userTicketCount}</span> boletos</span>
+              <span className="flex items-center gap-1">
+                <TicketIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="font-semibold text-gray-700">{raffle.userTicketCount}</span> boletos
+              </span>
               <span>📅 {new Date(raffle.drawDate).toLocaleDateString("es-CO")}</span>
             </div>
 
             {raffle.isWinner && (
-              <p className="text-xs text-[#c9a227] font-semibold mt-1.5">🏆 ¡Ganaste esta rifa!</p>
+              <p className="flex items-center gap-1 text-xs text-[#c9a227] font-semibold mt-1.5">
+                <Trophy className="w-3.5 h-3.5" aria-hidden="true" /> ¡Ganaste esta rifa!
+              </p>
             )}
           </div>
 
@@ -461,7 +458,9 @@ function PrizeCard({
           )}
 
           <div className="mt-auto grid grid-cols-2 gap-x-3 gap-y-1 text-xs border-t border-gray-100 pt-2">
-            <span className="text-gray-400">🎟️ Boleto ganador</span>
+            <span className="flex items-center gap-1 text-gray-400">
+              <TicketIcon className="w-3 h-3" aria-hidden="true" /> Boleto ganador
+            </span>
             <span className="font-mono font-semibold text-gray-700">{prize.ticketWinnerNumber}</span>
 
             <span className="text-gray-400">📦 Cantidad</span>

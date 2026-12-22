@@ -20,17 +20,8 @@ export default function QuestionRenderer({
   error,
 }: Props) {
   return (
-    <div className="space-y-8">
-      {/* Question text */}
-      <div>
-        <h3 className="text-2xl font-bold leading-snug text-gray-900 md:text-3xl">
-          {question.text}
-          {question.required && (
-            <span className="ml-1 text-[#03548C]">*</span>
-          )}
-        </h3>
-        <p className="mt-2 text-sm text-gray-400">{typeHint(question)}</p>
-      </div>
+    <div className="space-y-5">
+      <p className="text-sm text-slate-400">{typeHint(question)}</p>
 
       {/* Input per type */}
       <div>
@@ -94,7 +85,7 @@ function SingleChoice({
   onChange: (id: number) => void;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       {question.options.map((opt) => {
         const selected = selectedId === opt.id;
         return (
@@ -102,19 +93,19 @@ function SingleChoice({
             key={opt.id}
             type="button"
             onClick={() => onChange(opt.id)}
-            className={`cursor-pointer w-full rounded-xl border-2 px-5 py-4 text-left text-base font-medium transition-all ${
+            className={`cursor-pointer flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left text-base font-medium transition-all ${
               selected
-                ? 'border-[#03548C] bg-[#03548C]/5 text-[#03548C]'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-[#03548C]/30 hover:bg-[#03548C]/5'
+                ? 'border-[#0B4F9F] bg-blue-50/60 text-[#0B4F9F]'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-[#0B4F9F]/30 hover:bg-blue-50/40'
             }`}
           >
             <span
-              className={`mr-3 inline-flex h-4 w-4 items-center justify-center rounded-full border-2 ${
-                selected ? 'border-[#03548C]' : 'border-gray-300'
+              className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                selected ? 'border-[#0B4F9F]' : 'border-gray-300'
               }`}
             >
               {selected && (
-                <span className="h-2 w-2 rounded-full bg-[#03548C]" />
+                <span className="h-2 w-2 rounded-full bg-[#0B4F9F]" />
               )}
             </span>
             {opt.text}
@@ -189,7 +180,7 @@ function MultipleChoice({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       {question.options.map((opt) => {
         const checked = selectedIds.includes(opt.id);
         return (
@@ -197,16 +188,16 @@ function MultipleChoice({
             key={opt.id}
             type="button"
             onClick={() => toggle(opt.id)}
-            className={`cursor-pointer w-full rounded-xl border-2 px-5 py-4 text-left text-base font-medium transition-all ${
+            className={`cursor-pointer flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left text-base font-medium transition-all ${
               checked
-                ? 'border-[#03548C] bg-[#03548C]/5 text-[#03548C]'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-[#03548C]/30'
+                ? 'border-[#0B4F9F] bg-blue-50/60 text-[#0B4F9F]'
+                : 'border-gray-200 bg-white text-gray-700 hover:border-[#0B4F9F]/30'
             }`}
           >
             <span
-              className={`mr-3 inline-flex h-4 w-4 items-center justify-center rounded ${
+              className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded ${
                 checked
-                  ? 'border-[#03548C] bg-[#03548C]'
+                  ? 'border-[#0B4F9F] bg-[#0B4F9F]'
                   : 'border-2 border-gray-300 bg-white'
               }`}
             >
@@ -249,7 +240,7 @@ function TextAnswer({
         rows={6}
         maxLength={MAX_TEXT_ANSWER_LENGTH}
         placeholder="Escribe tu respuesta aquí…"
-        className="w-full resize-none rounded-xl border-2 border-gray-200 px-5 py-4 text-base text-gray-800 outline-none placeholder:text-gray-300 focus:border-[#03548C] transition-colors"
+        className="w-full resize-none rounded-xl border-2 border-gray-200 px-5 py-4 text-base text-gray-800 outline-none placeholder:text-gray-300 focus:border-[#0B4F9F] transition-colors"
       />
       <p className={`mt-1.5 text-right text-xs ${remaining <= 50 ? 'text-amber-600' : 'text-gray-400'}`}>
         {value.length}/{MAX_TEXT_ANSWER_LENGTH}
@@ -279,8 +270,8 @@ function RatingAnswer({
             onClick={() => onChange(n)}
             className={`cursor-pointer flex h-16 w-16 flex-col items-center justify-center rounded-2xl border-2 text-2xl transition-all md:h-20 md:w-20 md:text-3xl ${
               value === n
-                ? 'border-[#03548C] bg-[#03548C]/5 shadow-md scale-110'
-                : 'border-gray-200 bg-white hover:border-[#03548C]/30 hover:scale-105'
+                ? 'border-[#0B4F9F] bg-[#0B4F9F]/5 shadow-md scale-110'
+                : 'border-gray-200 bg-white hover:border-[#0B4F9F]/30 hover:scale-105'
             }`}
           >
             {['😞', '😕', '😐', '🙂', '😄'][n - 1]}
@@ -288,7 +279,7 @@ function RatingAnswer({
         ))}
       </div>
       {value > 0 && (
-        <p className="text-center text-base font-medium text-[#03548C]">
+        <p className="text-center text-base font-medium text-[#0B4F9F]">
           {labels[value - 1]}
         </p>
       )}

@@ -73,6 +73,9 @@ export interface SurveySummary {
   createdAt: string;
 }
 
+/** Estado de una encuesta disponible respecto al usuario — ver nota en `categoryName` más abajo. */
+export type AvailableSurveyResponseStatus = 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
+
 export interface AvailableSurveyDTO {
   id: number;
   title: string;
@@ -82,6 +85,26 @@ export interface AvailableSurveyDTO {
   maxResponses: number | null;
   responseCount: number | null;
   endsAt: string | null;
+  /**
+   * Campos opcionales que HOY el backend real de `GET /surveys` no manda (medido 2026-11:
+   * el endpoint ya excluye las completadas y no expone progreso ni categoría de cara al
+   * consumidor). Solo los puebla el generador de datos de prueba (`src/mocks/surveys.ts`,
+   * detrás de `NEXT_PUBLIC_MOCK_SURVEYS`) para poder diseñar y probar estos estados de la
+   * tarjeta (`getSurveyCtaLabel`/`getSurveyProgressLabel` en `surveyUtils.ts`) sin esperar al
+   * backend. Si el backend los agrega de verdad, la UI ya sabe usarlos sin cambios.
+   */
+  categoryName?: string;
+  responseStatus?: AvailableSurveyResponseStatus;
+  /** Preguntas ya respondidas; solo tiene sentido con `responseStatus === 'IN_PROGRESS'`. */
+  answeredQuestions?: number;
+  /** Fecha de la respuesta; solo tiene sentido con `responseStatus === 'COMPLETED'`. */
+  answeredAt?: string | null;
+  /** Señal explícita de recomendación; si falta, la tarjeta cae de vuelta a la posición (top 3). */
+  isRecommended?: boolean;
+  /** Imagen de marca/patrocinador para la cabecera de la tarjeta; sin ella, un degradado de marca. */
+  brandImageUrl?: string | null;
+  bannerUrl?: string | null;
+  sponsorName?: string | null;
 }
 
 // ─── Reward ───────────────────────────────────────────────────────────────────

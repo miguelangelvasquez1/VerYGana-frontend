@@ -1,4 +1,7 @@
-import { FileText, ArrowDownLeft, ArrowUpRight, Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import { FileText, ArrowDownLeft, ArrowUpRight, Calendar, Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import {
     KeyTransactionResponseDTO,
     KeyTransactionType,
@@ -6,6 +9,7 @@ import {
     isPositiveKeyType,
 } from "@/types/KeyTransaction.types";
 import { formatColombiaDate, formatColombiaDateTime } from "@/utils/keys";
+import { groupByReference } from "@/utils/keyTransactionGroups";
 import { KeyTxFilters } from "@/hooks/useTransactions";
 
 interface Props {
@@ -50,6 +54,43 @@ const getDetail = (tx: KeyTransactionResponseDTO): string | null => {
     }
 };
 
+function mergedDeltas(txs: KeyTransactionResponseDTO[]): DeltaLine[] {
+    const byLabel = new Map<string, DeltaLine>();
+    for (const tx of txs) {
+        for (const d of getDeltas(tx)) {
+            const existing = byLabel.get(d.label);
+            if (existing) existing.value += d.value;
+            else byLabel.set(d.label, { ...d });
+        }
+    }
+    return [...byLabel.values()];
+}
+
+function truncateReference(ref: string): string {
+    return ref.length > 14 ? `${ref.slice(0, 6)}…${ref.slice(-4)}` : ref;
+}
+
+function CopyReferenceButton({ reference }: { reference: string }) {
+    const [copied, setCopied] = useState(false);
+
+    return (
+        <button
+            type="button"
+            onClick={async () => {
+                await navigator.clipboard.writeText(reference);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 1500);
+            }}
+            aria-label="Copiar referencia"
+            title={reference}
+            className="inline-flex items-center gap-1 text-gray-400 hover:text-gray-600 cursor-pointer"
+        >
+            <span className="font-mono text-xs">{truncateReference(reference)}</span>
+            {copied ? <Check className="w-3 h-3 text-green-600" /> : <Copy className="w-3 h-3" />}
+        </button>
+    );
+}
+
 const KeyTransactionList = ({ transactions, loading, filters, totalPages, onPageChange }: Props) => {
     const currentPage = filters.page ?? 0;
 
@@ -72,75 +113,62 @@ const KeyTransactionList = ({ transactions, loading, filters, totalPages, onPage
         );
     }
 
+    const groups = groupByReference(transactions);
+
     return (
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-20 space-y-3">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-20">
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 divide-y divide-gray-100">
+                {groups.map(({ key, txs }) => {
+                    const main = txs[0];
+                    const positive = isPositiveKeyType(main.type);
+                    const deltas = mergedDeltas(txs);
+                    const detail = getDetail(main);
+                    const label = txs.every(t => t.type === main.type)
+                        ? (KEY_TRANSACTION_LABELS[main.type] ?? main.type)
+                        : 'Varios movimientos';
 
-            {transactions.map(tx => {
-                const positive = isPositiveKeyType(tx.type);
-                const deltas = getDeltas(tx);
-                const detail = getDetail(tx);
-
-                return (
-                    <div
-                        key={tx.id}
-                        className="bg-white rounded-2xl shadow-md hover:shadow-lg transition-shadow border border-gray-300 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                    >
-                        <div className="flex gap-4">
-                            <div className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center ${
+                    return (
+                        <div key={key} className="flex items-center gap-3 px-4 py-3">
+                            <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${
                                 positive ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-500'
                             }`}>
                                 {positive
-                                    ? <ArrowDownLeft className="w-5 h-5" />
-                                    : <ArrowUpRight className="w-5 h-5" />
+                                    ? <ArrowDownLeft className="w-4 h-4" />
+                                    : <ArrowUpRight className="w-4 h-4" />
                                 }
                             </div>
 
-                            <div>
-                                <p className="font-semibold text-gray-900 text-sm">
-                                    {KEY_TRANSACTION_LABELS[tx.type] ?? tx.type}
-                                </p>
+                            <div className="min-w-0 flex-1">
+                                <p className="font-semibold text-gray-900 text-sm truncate">{label}</p>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-0.5 text-xs text-gray-400">
+                                    <span className="flex items-center gap-1">
+                                        <Calendar className="w-3 h-3" />
+                                        {formatColombiaDateTime(main.createdAt)}
+                                    </span>
+                                    {main.referenceId && <CopyReferenceButton reference={main.referenceId} />}
+                                </div>
+                                {detail && <p className="text-xs text-gray-500 mt-0.5">{detail}</p>}
+                                {main.reason && <p className="text-xs text-gray-500 mt-0.5">{main.reason}</p>}
+                            </div>
 
-                                {detail && (
-                                    <p className="text-xs text-gray-500 mt-0.5">{detail}</p>
-                                )}
-
-                                {tx.reason && (
-                                    <p className="text-xs text-gray-500 mt-0.5">{tx.reason}</p>
-                                )}
-
-                                <p className="flex items-center gap-1 text-xs text-gray-400 mt-1.5">
-                                    <Calendar className="w-3 h-3" />
-                                    {formatColombiaDateTime(tx.createdAt)}
-                                </p>
-
-                                {tx.referenceId && (
-                                    <p className="text-xs text-gray-400 mt-1">
-                                        Referencia:{' '}
-                                        <span className="font-mono text-gray-500 break-all">{tx.referenceId}</span>
-                                    </p>
-                                )}
+                            <div className="text-right shrink-0 whitespace-nowrap">
+                                {deltas.map(({ value, label: deltaLabel, neutral }, i) => (
+                                    <span key={deltaLabel} className={`text-sm font-bold ${
+                                        neutral ? 'text-gray-500' : value >= 0 ? 'text-green-600' : 'text-red-500'
+                                    }`}>
+                                        {i > 0 && <span className="text-gray-300 mx-1">·</span>}
+                                        {value > 0 ? '+' : ''}{value.toLocaleString('es-CO')}
+                                        <span className="text-xs font-medium ml-0.5 text-gray-400">{deltaLabel}</span>
+                                    </span>
+                                ))}
                             </div>
                         </div>
-
-                        <div className="text-right shrink-0">
-                            {deltas.map(({ value, label, neutral }) => (
-                                <p
-                                    key={label}
-                                    className={`text-base font-extrabold ${
-                                        neutral ? 'text-gray-500' : value >= 0 ? 'text-green-600' : 'text-red-500'
-                                    }`}
-                                >
-                                    {value > 0 ? '+' : ''}{value.toLocaleString('es-CO')}
-                                    <span className="text-xs font-medium ml-1 text-gray-400">{label}</span>
-                                </p>
-                            ))}
-                        </div>
-                    </div>
-                );
-            })}
+                    );
+                })}
+            </div>
 
             {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-3 pt-2">
+                <div className="flex items-center justify-center gap-3 pt-4">
                     <button
                         onClick={() => onPageChange(currentPage - 1)}
                         disabled={currentPage === 0}

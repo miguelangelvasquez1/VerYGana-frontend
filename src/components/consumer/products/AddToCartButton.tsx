@@ -7,6 +7,8 @@
 
 import React, { useState } from 'react';
 import { ShoppingCart, Check } from 'lucide-react';
+import { useSession } from 'next-auth/react';
+import { useRouter, usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { ProductSummaryResponseDTO, ProductResponseDTO } from '@/types/products/Product.types';
 
@@ -23,11 +25,23 @@ export function AddToCartButton({
   variant = 'primary',
   className = '',
 }: AddToCartButtonProps) {
+  const { status } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
   const { addItem, openCart } = useCart();
   const [isAdding, setIsAdding] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
 
+  // Sin cuenta no hay carrito que llenar: como en el wireframe, el botón es directamente
+  // "Comprar" y lleva a iniciar sesión, en vez de agregar en silencio a un carrito local.
+  const isGuest = status !== 'authenticated';
+
   const handleAddToCart = async () => {
+    if (isGuest) {
+      router.push(`/login?callbackUrl=${encodeURIComponent(pathname)}`);
+      return;
+    }
+
     if (product.stock === 0) {
       alert('Producto agotado');
       return;
@@ -67,16 +81,16 @@ export function AddToCartButton({
     return (
       <button
         onClick={handleAddToCart}
-        disabled={isAdding || product.stock === 0 || justAdded}
+        disabled={isAdding || (!isGuest && product.stock === 0) || justAdded}
         className={`p-2 rounded-lg transition-colors cursor-pointer ${
           justAdded
             ? 'bg-green-600 text-white'
-            : product.stock === 0
+            : !isGuest && product.stock === 0
             ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
             : 'text-white hover:opacity-90'
         } ${className}`}
-        style={!justAdded && product.stock > 0 ? { background: "#014C92" } : undefined}
-        aria-label="Add to cart"
+        style={!justAdded && (isGuest || product.stock > 0) ? { background: "#014C92" } : undefined}
+        aria-label={isGuest ? 'Inicia sesión para comprar' : 'Add to cart'}
       >
         {justAdded ? (
           <Check className="w-5 h-5" />
@@ -92,15 +106,15 @@ export function AddToCartButton({
     return (
       <button
         onClick={handleAddToCart}
-        disabled={isAdding || product.stock === 0 || justAdded}
+        disabled={isAdding || (!isGuest && product.stock === 0) || justAdded}
         className={`flex items-center justify-center gap-2 px-4 py-2 border-2 rounded-lg transition-all cursor-pointer ${
           justAdded
             ? 'border-green-600 text-green-600 bg-green-50'
-            : product.stock === 0
+            : !isGuest && product.stock === 0
             ? 'border-gray-300 text-gray-400 cursor-not-allowed'
             : 'hover:bg-blue-50'
         } ${className}`}
-        style={!justAdded && product.stock > 0 ? { borderColor: "#014C92", color: "#014C92" } : undefined}
+        style={!justAdded && (isGuest || product.stock > 0) ? { borderColor: "#014C92", color: "#014C92" } : undefined}
       >
         {justAdded ? (
           <>
@@ -110,7 +124,7 @@ export function AddToCartButton({
         ) : (
           <>
             <ShoppingCart className="w-5 h-5" />
-            <span>{product.stock === 0 ? 'Agotado' : 'Agregar al Carrito'}</span>
+            <span>{!isGuest && product.stock === 0 ? 'Agotado' : isGuest ? 'Comprar' : 'Agregar al carrito'}</span>
           </>
         )}
       </button>
@@ -121,15 +135,15 @@ export function AddToCartButton({
   return (
     <button
       onClick={handleAddToCart}
-      disabled={isAdding || product.stock === 0 || justAdded}
+      disabled={isAdding || (!isGuest && product.stock === 0) || justAdded}
       className={`flex w-full items-center justify-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2.5 min-h-11 sm:min-h-10.5 rounded-lg cursor-pointer font-semibold text-sm transition-all ${
         justAdded
           ? 'bg-green-600 text-white'
-          : product.stock === 0
+          : !isGuest && product.stock === 0
           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
           : 'text-white hover:opacity-90'
       } ${className}`}
-      style={!justAdded && product.stock > 0 ? { background: "#014C92" } : undefined}
+      style={!justAdded && (isGuest || product.stock > 0) ? { background: "#014C92" } : undefined}
     >
       {isAdding ? (
         <>
@@ -144,12 +158,14 @@ export function AddToCartButton({
       ) : (
         <>
           <ShoppingCart className="w-4 h-4 shrink-0" />
-          {product.stock === 0 ? (
+          {!isGuest && product.stock === 0 ? (
             <span>Agotado</span>
+          ) : isGuest ? (
+            <span className="whitespace-nowrap">Comprar</span>
           ) : (
             <>
-              <span className="sm:hidden">Agregar</span>
-              <span className="hidden sm:inline">Agregar al Carrito</span>
+              <span className="sm:hidden whitespace-nowrap">Agregar</span>
+              <span className="hidden sm:inline whitespace-nowrap">Agregar al carrito</span>
             </>
           )}
         </>

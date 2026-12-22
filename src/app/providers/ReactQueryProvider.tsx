@@ -25,7 +25,10 @@ export function ReactQueryProvider({ children }: { children: React.ReactNode }) 
   return (
     <QueryClientProvider client={queryClient}>
       {children}
-      {process.env.NODE_ENV === 'development' && (
+      {/* Apagado por defecto aunque estés en desarrollo: el ícono flotante estorba al revisar el
+          diseño móvil. Préndelo solo cuando lo necesites con NEXT_PUBLIC_SHOW_DEVTOOLS=true en
+          .env.local (reinicia `next dev` para que tome el cambio). */}
+      {process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_SHOW_DEVTOOLS === 'true' && (
         <ReactQueryDevtools initialIsOpen={false} />
       )}
     </QueryClientProvider>

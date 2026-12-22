@@ -3,6 +3,7 @@
 
 import { useCallback, useMemo } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSession } from "next-auth/react";
 import {
     getNotifications,
     getUnreadCount,
@@ -22,6 +23,11 @@ const PAGE_SIZE = 20;
 // Lo que llega por SSE lo escribe NotificationsProvider en estas mismas cachés.
 export function useNotifications() {
     const queryClient = useQueryClient();
+    const { status } = useSession();
+    // Sin esto, un visitante sin sesión en una página pública (/home, /products…)
+    // dispara igual la petición, que responde 401 y el interceptor de apiClient lo
+    // manda a /login — rompiendo la página para quien no ha iniciado sesión.
+    const enabled = status === 'authenticated';
 
     const listQuery = useInfiniteQuery({
         queryKey: NOTIFICATIONS_LIST_KEY,
@@ -29,11 +35,13 @@ export function useNotifications() {
         initialPageParam: 0,
         getNextPageParam: (lastPage, allPages) =>
             lastPage.meta.hasNext ? allPages.length : undefined,
+        enabled,
     });
 
     const countQuery = useQuery({
         queryKey: NOTIFICATIONS_UNREAD_COUNT_KEY,
         queryFn: getUnreadCount,
+        enabled,
     });
 
     const unreadCount = countQuery.data ?? 0;

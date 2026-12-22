@@ -3,45 +3,28 @@ import {
   Gamepad2,
   Gift,
   Headset,
-  Heart,
-  Home,
-  Megaphone,
   MessageSquare,
-  Package,
-  PawPrint,
-  ShoppingBag,
-  Smartphone,
-  Ticket,
   UserCircle,
-  Zap,
 } from "lucide-react";
+import { PRIORITY_NAV_ITEMS, SECONDARY_NAV_ITEMS, type NavItem } from "./navItems";
 
-// Navegación del celular (spec 013): datos y lógica pura, sin JSX, para poder probarla en Vitest.
+// Navegación del celular: datos y lógica pura, sin JSX, para poder probarla en Vitest.
 
-// Barra inferior. Perfil no está aquí: es el botón que abre el menú. Juegos ocupa el lugar de Rifas.
-export const MOBILE_BAR_ITEMS = [
-  { href: "/home", label: "Inicio", Icon: Home },
-  { href: "/ads", label: "Anuncios", Icon: Megaphone },
-  { href: "/games", label: "Juegos", Icon: Gamepad2 },
-  { href: "/pet", label: "Mascota", Icon: PawPrint },
-  { href: "/products", label: "Productos", Icon: Package },
-] as const;
+// Barra inferior (<768px, máximo 5 franjas: 4 + "Más"). Los 4 prioritarios de la fuente
+// única (Inicio, Rifas, Juegos, Productos) — mismo orden relativo que en escritorio.
+// Perfil no está aquí: es el botón "Más", que abre el menú.
+export const MOBILE_BAR_ITEMS: readonly NavItem[] = PRIORITY_NAV_ITEMS;
 
-export type MobileBarItem = (typeof MOBILE_BAR_ITEMS)[number];
+export type MobileBarItem = NavItem;
 
 // Menú de perfil del celular: incluye las páginas que la barra inferior no alcanza (rifas, encuestas,
-// recargas, foro, favoritos y participaciones), que en escritorio sí están en la barra superior.
+// foro) además de Mi Perfil, que ahora es el único punto de entrada a compras, favoritos,
+// participaciones, referidos y nivel (están ahí dentro, como accesos rápidos).
 export const MOBILE_MENU_ITEMS = [
-  { href: "/explore/gamification", label: "Mi Nivel", Icon: Zap },
   { href: "/explore/profile", label: "Mi Perfil", Icon: UserCircle },
-  { href: "/explore/purchases", label: "Mis compras", Icon: ShoppingBag },
-  { href: "/explore/favorites", label: "Mis favoritos", Icon: Heart },
-  { href: "/explore/participations", label: "Mis participaciones", Icon: Ticket },
-  { href: "/explore/referrals", label: "Mis Referidos", Icon: UserCircle },
   { href: "/games", label: "Juegos", Icon: Gamepad2 },
   { href: "/raffles", label: "Rifas", Icon: Gift },
   { href: "/surveys", label: "Encuestas", Icon: ClipboardList },
-  { href: "/plans/mobile-plans", label: "Recargas", Icon: Smartphone },
   { href: "/forum", label: "Foro", Icon: MessageSquare },
   { href: "/support", label: "Soporte", Icon: Headset },
 ] as const;
@@ -51,3 +34,12 @@ export function isMobileBarItemActive(pathname: string, item: Pick<MobileBarItem
   if (item.href === "/games") return pathname === "/games" || pathname.startsWith("/games/");
   return pathname === item.href;
 }
+
+// Botón "Más" de la barra inferior (<768px): Mi Perfil + los 3 secundarios de la fuente
+// única (Mascota, Anuncios, Encuestas) — Inicio, Rifas, Juegos y Productos ya están en la
+// barra. Foro/Soporte viven dentro de Mi Perfil. "Cerrar sesión" va aparte en NavBar.tsx (es
+// una acción, no un enlace, así que no encaja en esta lista de solo href+label+Icon).
+export const MOBILE_MORE_ITEMS: readonly NavItem[] = [
+  { href: "/explore/profile", label: "Mi Perfil", Icon: UserCircle, priority: false },
+  ...SECONDARY_NAV_ITEMS,
+];

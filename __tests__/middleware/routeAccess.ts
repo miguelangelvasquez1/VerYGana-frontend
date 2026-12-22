@@ -84,7 +84,6 @@ export const PUBLIC: readonly string[] = [
   '/pet',
   '/plans',
   '/plans/checkout',
-  '/plans/mobile-plans',
   '/products',
   '/products/[id]',
   '/raffles/[id]',

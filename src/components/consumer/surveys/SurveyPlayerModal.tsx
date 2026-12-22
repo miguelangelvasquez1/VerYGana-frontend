@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import {
-  X, ChevronLeft, ChevronRight, Loader2, Trophy,
+  X, ChevronRight, Loader2, Trophy,
   Tag, HelpCircle, AlertCircle, Building2, Users, Clock,
 } from 'lucide-react';
 import { useSession } from 'next-auth/react';
@@ -20,6 +21,7 @@ import type { XpRewardData } from '@/components/levels/XpRewardToast';
 
 import type {
   AnswerRequest,
+  AvailableSurveyDTO,
   SubmissionResult,
   SurveyDetailDTO,
   SurveySessionDTO,
@@ -29,13 +31,22 @@ interface Props {
   surveyId: number;
   onClose: () => void;
   showReward?: (data: XpRewardData) => void;
+  /** Siguiente encuesta recomendada a ofrecer en la pantalla de "completada"; null si no hay otra. */
+  nextSurvey?: AvailableSurveyDTO | null;
+  /** Abre `nextSurvey` sin cerrar primero este modal (el padre decide qué id queda activo). */
+  onStartNext?: (nextSurveyId: number) => void;
+  /** Se llama justo al enviar con éxito (antes de que la persona cierre la pantalla de
+   * "completada"), para quien necesite reaccionar al envío en sí y no al cierre del modal
+   * — p. ej. la misión del home, que no tiene forma de distinguir "cerró tras completarla" de
+   * "canceló antes de empezar" solo con `onClose`. */
+  onSubmitted?: (result: SubmissionResult) => void;
 }
 
 type Phase = 'preview' | 'questions' | 'done';
 
 // ─── Main modal ───────────────────────────────────────────────────────────────
 
-export default function SurveyPlayerModal({ surveyId, onClose, showReward }: Props) {
+export default function SurveyPlayerModal({ surveyId, onClose, showReward, nextSurvey, onStartNext, onSubmitted }: Props) {
   const { data: session } = useSession()
   const queryClient = useQueryClient();
   const [phase, setPhase]             = useState<Phase>('preview');
@@ -175,6 +186,7 @@ export default function SurveyPlayerModal({ surveyId, onClose, showReward }: Pro
       didSubmitRef.current = true;
       setResult(res);
       setPhase('done');
+      onSubmitted?.(res);
 
       const token = session?.accessToken as string | undefined;
       if (token && showReward) {
@@ -204,103 +216,103 @@ export default function SurveyPlayerModal({ surveyId, onClose, showReward }: Pro
   }
 
   const isLastStep = currentStep === totalQ - 1;
-  const progress   = totalQ > 0 ? ((currentStep + 1) / totalQ) * 100 : 0;
 
   if (phase === 'questions') {
-    /* ── Questions: true full-screen takeover on mobile (covers the app
-       header/bottom nav — screen real estate is too tight to spare them),
-       confined below the header on desktop where there's room to spare.
-       `fixed` (not `absolute`) so the panel is always exactly one viewport
-       tall regardless of how long the underlying page content is — an
-       `absolute` panel inside `<main>` would inherit main's full scrollable
-       height whenever the page content is taller than the screen, pushing
-       the footer buttons below the fold while background scroll is locked. */
     return (
-      <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white animate-screenIn lg:top-[76px] lg:z-40">
-
-        {/* Header */}
-        <div className="shrink-0 border-b border-gray-100 px-6 pb-4 pt-[max(1rem,env(safe-area-inset-top))] md:px-10 md:pt-4 lg:pt-4">
-          <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-4">
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[#03548C]/60">
-                Pregunta {currentStep + 1} de {totalQ}
-              </p>
-              <h2 className="truncate text-sm font-bold text-gray-900 md:text-base">
-                {sessionSurvey?.title}
-              </h2>
-            </div>
-            <button
-              onClick={onClose}
-              aria-label="Cerrar"
-              className="cursor-pointer flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-gray-400 hover:bg-gray-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-        <div className="h-2 shrink-0 w-full overflow-hidden bg-gray-100">
-          <div
-            className="h-full rounded-r-full bg-[#03548C] transition-all duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-
-        {/* Question */}
-        <div className="flex-1 overflow-y-auto px-6 py-10 md:px-10 md:py-16">
-          <div className="mx-auto flex w-full max-w-2xl">
-            {currentQ ? (
-              <div key={currentQ.id} className="w-full animate-questionIn">
-                <QuestionRenderer
-                  question={currentQ}
-                  answer={currentAnswer}
-                  onChange={setAnswer}
-                  error={validationError}
-                />
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="shrink-0 border-t border-gray-100 px-6 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-10 md:pb-4">
-          {submitMutation.isError && (
-            <p className="mb-3 text-center text-xs text-red-500">
-              {isSuspendedSurveyError(submitMutation.error)
-                ? 'Esta encuesta fue suspendida por un administrador y ya no acepta respuestas.'
-                : 'Error al enviar la encuesta. Intenta de nuevo.'}
-            </p>
+      <>
+        {typeof document !== 'undefined' &&
+          createPortal(
+            <div className="fixed inset-0 z-40 bg-gradient-to-b from-[#061838]/80 via-[#061838]/88 to-[#061838]/95 backdrop-blur-lg" />,
+            document.body,
           )}
-          <div className="mx-auto flex w-full max-w-2xl items-center gap-3">
-            <button
-              onClick={goPrev}
-              disabled={currentStep === 0}
-              className="cursor-pointer flex items-center gap-1 rounded-xl border border-gray-200 px-4 py-3 text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-all"
-            >
-              <ChevronLeft className="h-4 w-4" /> Anterior
-            </button>
-            <div className="flex-1" />
-            {isLastStep ? (
-              <button
-                onClick={handleSubmit}
-                disabled={submitMutation.isPending}
-                className="cursor-pointer flex items-center gap-2 rounded-xl bg-[#03548C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0b1440] disabled:opacity-60 active:scale-95 transition-all"
-              >
-                {submitMutation.isPending
-                  ? <Loader2 className="h-4 w-4 animate-spin" />
-                  : <Trophy className="h-4 w-4" />}
-                {submitMutation.isPending ? 'Enviando…' : 'Enviar y ganar'}
-              </button>
-            ) : (
-              <button
-                onClick={goNext}
-                className="cursor-pointer flex items-center gap-1 rounded-xl bg-[#03548C] px-6 py-3 text-sm font-semibold text-white hover:bg-[#0b1440] active:scale-95 transition-all"
-              >
-                Siguiente <ChevronRight className="h-4 w-4" />
-              </button>
-            )}
+        <div className="fixed inset-x-0 top-20 bottom-0 z-50 overflow-y-auto">
+          <div className="flex min-h-[calc(100dvh-5rem)] items-center justify-center p-4">
+          <div className="relative w-full max-w-lg">
+            <div className="absolute inset-0 -z-10 -rotate-[1.5deg] scale-[0.97] rounded-[32px] bg-white/40 backdrop-blur-sm" />
+            <div className="absolute inset-0 -z-10 rotate-[1.5deg] scale-[0.97] rounded-[32px] bg-white/40 backdrop-blur-sm" />
+
+            <div className="relative z-10 w-full rounded-[32px] border border-white/60 bg-white p-7 shadow-[0_25px_60px_rgba(6,24,56,0.45)] animate-screenIn sm:p-8">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-1 gap-1.5">
+                  {Array.from({ length: totalQ }).map((_, i) => (
+                    <div
+                      key={i}
+                      className={`h-1.5 flex-1 rounded-full ${i <= currentStep ? 'bg-[#0B4F9F]' : 'bg-slate-200'}`}
+                    />
+                  ))}
+                </div>
+                <button
+                  onClick={onClose}
+                  aria-label="Cerrar"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {currentQ && (
+                <div key={currentQ.id} className="mt-6 animate-questionIn">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#0B4F9F]">
+                    PREGUNTA {currentStep + 1} DE {totalQ}
+                  </p>
+                  <h2 className="mt-2 text-xl font-bold leading-snug text-slate-900 sm:text-2xl">
+                    {currentQ.text}
+                    {currentQ.required && <span className="ml-1 text-[#0B4F9F]">*</span>}
+                  </h2>
+
+                  <div className="mt-6">
+                    <QuestionRenderer
+                      question={currentQ}
+                      answer={currentAnswer}
+                      onChange={setAnswer}
+                      error={validationError}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {submitMutation.isError && (
+                <p className="mt-5 text-center text-xs text-red-500">
+                  {isSuspendedSurveyError(submitMutation.error)
+                    ? 'Esta encuesta fue suspendida por un administrador y ya no acepta respuestas.'
+                    : 'Error al enviar la encuesta. Intenta de nuevo.'}
+                </p>
+              )}
+
+              <div className="mt-8 flex items-center justify-between gap-3">
+                <button
+                  onClick={goPrev}
+                  disabled={currentStep === 0}
+                  className="cursor-pointer text-sm font-medium text-slate-500 hover:text-slate-700 disabled:opacity-40 disabled:cursor-default transition-colors"
+                >
+                  Anterior
+                </button>
+                {isLastStep ? (
+                  <button
+                    onClick={handleSubmit}
+                    disabled={submitMutation.isPending}
+                    className="cursor-pointer flex items-center gap-2 rounded-full bg-[#0B4F9F] px-7 py-3 text-sm font-semibold text-white shadow-md hover:bg-[#093E7D] disabled:opacity-60 transition-colors"
+                  >
+                    {submitMutation.isPending
+                      ? <Loader2 className="h-4 w-4 animate-spin" />
+                      : <Trophy className="h-4 w-4" />}
+                    {submitMutation.isPending ? 'Enviando…' : 'Finalizar'}
+                  </button>
+                ) : (
+                  <button
+                    onClick={goNext}
+                    className="cursor-pointer flex items-center gap-2 rounded-full bg-[#0B4F9F] px-7 py-3 text-sm font-semibold text-white shadow-md hover:bg-[#093E7D] transition-colors"
+                  >
+                    Siguiente
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+        </div>
+      </>
     );
   }
 
@@ -315,7 +327,14 @@ export default function SurveyPlayerModal({ surveyId, onClose, showReward }: Pro
         <div className="h-1.5 w-full shrink-0 bg-linear-to-r from-[#0b1440] to-[#03548C]" />
 
         {phase === 'done' && result && (
-          <SurveyCompletionScreen result={result} onClose={onClose} />
+          <SurveyCompletionScreen
+            result={result}
+            onClose={onClose}
+            nextSurvey={nextSurvey ?? null}
+            onStartNext={
+              nextSurvey && onStartNext ? () => onStartNext(nextSurvey.id) : undefined
+            }
+          />
         )}
 
         {phase === 'preview' && (

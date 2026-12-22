@@ -42,14 +42,17 @@ test.describe('CA-2 · modales abiertos', () => {
     await signIn(context);
     await page.goto('/surveys');
     await settle(page);
-    await page.getByRole('button', { name: /ver encuesta/i }).first().click();
+    // La tarjeta entera es el botón (su nombre accesible es el aria-label "Encuesta …, N llaves,
+    // M minutos"); el texto visible "Responder" es decorativo y no forma parte del nombre.
+    await page.getByRole('button', { name: /^encuesta /i }).first().click();
     await expect(page.getByRole('button', { name: 'Iniciar encuesta' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Cerrar', exact: true })).toBeVisible();
     expect(await smallTouchTargets(page)).toEqual([]);
   });
 
   test('/surveys · paginación con varias páginas', async ({ page, context }) => {
-    // El fixture normal tiene una sola página y la paginación no se pinta: este tiene tres.
+    // El fixture normal trae solo 2 encuestas (cabe en una página) y la paginación no se pinta:
+    // este trae 10, más que el tamaño de página de la rejilla (9), así que hay 2 páginas.
     const body = readFileSync(path.join(process.cwd(), 'e2e/fixtures/api/surveys/available-paged.json'), 'utf8');
     await page.route(/\/surveys\?/, (route) =>
       route.request().method() === 'GET'

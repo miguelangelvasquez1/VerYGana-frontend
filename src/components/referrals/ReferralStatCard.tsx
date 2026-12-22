@@ -32,24 +32,24 @@ export default function ReferralStatCard({
       }}
       whileHover={reduce ? undefined : { y: -3 }}
       transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-      className="bg-white rounded-xl p-6 shadow-sm border"
+      className="bg-white rounded-xl p-3.5 shadow-sm border flex items-center gap-3"
     >
-      <div className="flex items-center justify-between mb-4">
-        <div
-          className={`p-3 rounded-xl ${iconBg ?? ''}`}
-          style={iconStyle ? { background: iconStyle.background } : undefined}
-        >
-          <Icon
-            className={`w-6 h-6 ${iconColor ?? ''}`}
-            style={iconStyle ? { color: iconStyle.color } : undefined}
-          />
-        </div>
-        {badge && (
-          <span className="text-xs font-semibold text-[#03548C] bg-[#03548C]/10 px-2.5 py-1 rounded-full" style={{ fontVariantNumeric: 'tabular-nums' }}>{badge}</span>
-        )}
+      <div
+        className={`p-2 rounded-lg shrink-0 ${iconBg ?? ''}`}
+        style={iconStyle ? { background: iconStyle.background } : undefined}
+      >
+        <Icon
+          className={`w-4 h-4 ${iconColor ?? ''}`}
+          style={iconStyle ? { color: iconStyle.color } : undefined}
+        />
       </div>
-      <h3 className="text-2xl font-bold text-gray-900" style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{value}</h3>
-      <p className="text-gray-500 text-sm">{label}</p>
+      <div className="min-w-0">
+        <h3 className="text-lg font-bold text-gray-900 leading-tight" style={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.01em' }}>{value}</h3>
+        <p className="text-gray-500 text-xs leading-tight">{label}</p>
+      </div>
+      {badge && (
+        <span className="ml-auto shrink-0 text-xs font-semibold text-[#03548C] bg-[#03548C]/10 px-2.5 py-1 rounded-full" style={{ fontVariantNumeric: 'tabular-nums' }}>{badge}</span>
+      )}
     </motion.div>
   );
 }

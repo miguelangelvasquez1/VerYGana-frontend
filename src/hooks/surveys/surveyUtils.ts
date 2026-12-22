@@ -1,4 +1,4 @@
-import type { SurveyStatus, QuestionType, TargetGender } from '@/types/survey.types';
+import type { AvailableSurveyDTO, SurveyStatus, QuestionType, TargetGender } from '@/types/survey.types';
 
 // ─── Label maps ───────────────────────────────────────────────────────────────
 
@@ -110,38 +110,91 @@ export function getSpotsRemaining(
   return Math.max(maxResponses - (responseCount ?? 0), 0);
 }
 
-const SPOTS_SCARCITY_THRESHOLD = 30;
+const CLOSING_SOON_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * Texto tipo "Quedan 5 cupos" cuando los cupos restantes están por debajo
- * del umbral de escasez. Devuelve null si la encuesta es ilimitada o si
- * todavía quedan muchos cupos.
+ * Texto tipo "Cierra en 3 días" cuando `endsAt` cae dentro de la ventana de "cierra pronto"
+ * (7 días). Devuelve null si no hay fecha límite, si ya cerró, o si falta más de una semana.
  */
-export function getScarcitySpotsLabel(
-  maxResponses: number | null,
-  responseCount: number | null,
-): string | null {
-  const remaining = getSpotsRemaining(maxResponses, responseCount);
-  if (remaining == null || remaining > SPOTS_SCARCITY_THRESHOLD) return null;
-  if (remaining <= 0) return null;
-  return remaining === 1 ? 'Último cupo' : `Quedan ${remaining} cupos`;
-}
-
-const URGENCY_THRESHOLD_MS = 72 * 60 * 60 * 1000;
-
-/**
- * Texto tipo "Termina en 5 h" cuando `endsAt` está dentro del umbral de urgencia.
- * Devuelve null si no hay fecha límite o si falta demasiado tiempo.
- */
-export function getUrgentDeadlineLabel(endsAt: string | null): string | null {
+export function getClosingSoonLabel(endsAt: string | null): string | null {
   if (!endsAt) return null;
 
   const msLeft = new Date(endsAt).getTime() - Date.now();
-  if (msLeft <= 0 || msLeft > URGENCY_THRESHOLD_MS) return null;
+  if (msLeft <= 0 || msLeft > CLOSING_SOON_THRESHOLD_MS) return null;
 
-  const hoursLeft = Math.ceil(msLeft / (60 * 60 * 1000));
-  if (hoursLeft < 24) return `Termina en ${hoursLeft} h`;
+  const daysLeft = Math.ceil(msLeft / (24 * 60 * 60 * 1000));
+  return daysLeft <= 1 ? 'Cierra hoy' : `Cierra en ${daysLeft} días`;
+}
 
-  const daysLeft = Math.ceil(hoursLeft / 24);
-  return `Termina en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}`;
+
+// ─── Progreso y llamado a la acción ────────────────────────────────────────────
+
+export type SurveyCtaLabel = 'Responder' | 'Continuar' | 'Ver mis respuestas';
+
+/** "Responder" (nueva), "Continuar" (en progreso) o "Ver mis respuestas" (completada). */
+export function getSurveyCtaLabel(survey: AvailableSurveyDTO): SurveyCtaLabel {
+  if (survey.responseStatus === 'IN_PROGRESS') return 'Continuar';
+  if (survey.responseStatus === 'COMPLETED') return 'Ver mis respuestas';
+  return 'Responder';
+}
+
+/** "3 de 8 respondidas" + el porcentaje para la barra; null si no hay progreso que mostrar. */
+export function getSurveyProgressLabel(
+  survey: AvailableSurveyDTO,
+): { text: string; percent: number } | null {
+  if (survey.responseStatus !== 'IN_PROGRESS' || survey.answeredQuestions == null) return null;
+  const percent = getResponseProgress(survey.answeredQuestions, survey.totalQuestions);
+  return { text: `${survey.answeredQuestions} de ${survey.totalQuestions} respondidas`, percent };
+}
+
+const SURVEY_CAMPAIGNS = [
+  {
+    sponsorName: 'Supermercados Ara',
+    bannerUrl: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=960&q=80',
+    matches: /compra|mercado|supermercado|café|cafe|alimenta|domicilio|consumo|hogar/,
+  },
+  {
+    sponsorName: 'Tech Colombia',
+    bannerUrl: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=960&q=80',
+    matches: /tecnolog|celular|aplicaci|digital|redes|dispositivo|internet/,
+  },
+  {
+    sponsorName: 'Cine & Ocio',
+    bannerUrl: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=960&q=80',
+    matches: /entreten|cine|concierto|ocio|música|musica|serie|película|pelicula/,
+  },
+  {
+    sponsorName: 'Vive Colombia',
+    bannerUrl: 'https://images.unsplash.com/photo-1511988617509-a57c8a288659?auto=format&fit=crop&w=960&q=80',
+    matches: /salud|viaje|turismo|moda|deporte|experiencia|transporte|movilidad|bienestar|educaci/,
+  },
+] as const;
+
+export function withSurveyCampaignDefaults(
+  survey: AvailableSurveyDTO,
+  index: number,
+): AvailableSurveyDTO {
+  const searchText = `${survey.categoryName ?? ''} ${survey.title}`.toLocaleLowerCase('es');
+  const fallback = SURVEY_CAMPAIGNS.find((campaign) => campaign.matches.test(searchText))
+    ?? SURVEY_CAMPAIGNS[index % SURVEY_CAMPAIGNS.length];
+
+  return {
+    ...survey,
+    bannerUrl: survey.bannerUrl || survey.brandImageUrl || fallback.bannerUrl,
+    sponsorName: survey.sponsorName || fallback.sponsorName,
+  };
+}
+
+// ─── Tiempo estimado ───────────────────────────────────────────────────────────
+
+export function estimateSurveyMinutes(totalQuestions: number): number {
+  return Math.max(1, Math.round(totalQuestions * 0.25));
+}
+
+// ─── Accesibilidad ─────────────────────────────────────────────────────────────
+
+/** "Encuesta {título}, {N} llaves, {M} minutos" — aria-label de la tarjeta completa. */
+export function buildSurveyAriaLabel(survey: AvailableSurveyDTO): string {
+  const minutes = estimateSurveyMinutes(survey.totalQuestions);
+  return `Encuesta ${survey.title}, ${survey.totalRewardKeys} llaves, ${minutes} minuto${minutes === 1 ? '' : 's'}`;
 }

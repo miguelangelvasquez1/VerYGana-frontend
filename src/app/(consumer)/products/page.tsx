@@ -1,15 +1,39 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Star, ShoppingCart, Package, X, SlidersHorizontal, ChevronRight } from "lucide-react";
+import { Star, ShoppingCart, Package, X, SlidersHorizontal, ChevronRight, Zap } from "lucide-react";
 
 import ConsumerProductCard from "@/components/consumer/products/ConsumerProductCard";
+import RechargeProductCard, { RechargeProduct } from "@/components/consumer/products/RechargeProductCard";
 import SearchBar from "@/components/consumer/products/SearchBar";
 import InfiniteScroll from "@/components/consumer/products/InfiniteScroll";
 import { filterProducts } from "@/services/ProductService";
 import { getActiveProductCategories } from "@/services/ProductCategoryService";
 import { ProductSummaryResponseDTO } from "@/types/products/Product.types";
 import { ProductCategoryResponseDTO } from "@/types/products/ProductCategory.types";
+
+// Categoría fija de recargas: no sale del backend ni la crea un admin, siempre está disponible en el
+// catálogo (igual que las demás categorías se eligen aquí, no en un módulo aparte). El id negativo no
+// puede chocar con un id real de `ProductCategoryResponseDTO` (autoincremental, siempre positivo).
+const RECHARGES_CATEGORY_ID = -1;
+
+const RECHARGES: RechargeProduct[] = [
+  { id: "r1", operator: "Claro", operatorColor: "red", type: "saldo", amount: 5000, bonus: 1000, validity: "7 días" },
+  { id: "r2", operator: "Claro", operatorColor: "red", type: "datos", amount: 15000, data: "3GB", validity: "15 días" },
+  { id: "r3", operator: "Movistar", operatorColor: "blue", type: "saldo", amount: 10000, bonus: 2000, validity: "15 días" },
+  {
+    id: "r4",
+    operator: "Movistar",
+    operatorColor: "blue",
+    type: "combo",
+    amount: 20000,
+    minutes: "200 min",
+    data: "2GB",
+    validity: "30 días",
+  },
+  { id: "r5", operator: "Tigo", operatorColor: "blue", type: "datos", amount: 12000, data: "2GB", validity: "10 días" },
+  { id: "r6", operator: "ETB", operatorColor: "green", type: "saldo", amount: 8000, bonus: 1500, validity: "10 días" },
+];
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<ProductSummaryResponseDTO[]>([]);
@@ -51,6 +75,11 @@ export default function ProductsPage() {
 
   useEffect(() => {
     setCurrentPage(0);
+    if (selectedCategoryId === RECHARGES_CATEGORY_ID) {
+      setProducts([]);
+      setHasMore(false);
+      return;
+    }
     setHasMore(true);
     loadProducts(0, true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -207,12 +236,19 @@ export default function ProductsPage() {
     <>
       {/* ══════════════ HERO ══════════════ */}
       <section
-        className="relative overflow-hidden text-white bg-linear-to-r from-[#0b1440] via-[#03548C] to-[#0b1440]"
+        className="relative z-30 text-white bg-linear-to-r from-[#0b1440] via-[#03548C] to-[#0b1440]"
         style={{ width: "100vw", marginLeft: "calc(50% - 50vw)" }}
       >
-        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute -bottom-32 -left-16 w-72 h-72 rounded-full bg-white/5" />
-        <div className="pointer-events-none absolute top-1/2 left-1/4 w-48 h-48 rounded-full bg-cyan-400/10" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/5" />
+          <div className="absolute -bottom-32 -left-16 w-72 h-72 rounded-full bg-white/5" />
+          <div className="absolute top-1/2 left-1/4 w-48 h-48 rounded-full bg-cyan-400/10" />
+          <div className="absolute -bottom-px left-0 right-0 leading-0">
+            <svg className="block" viewBox="0 0 1440 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M0 40 C360 0 1080 0 1440 40 L1440 40 L0 40 Z" fill="#f9fafb" />
+            </svg>
+          </div>
+        </div>
 
         <div className={`relative w-full px-4 sm:px-6 lg:px-10 pt-10 pb-16 text-center transition-all duration-700 ${animateHero ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
           <div className="inline-flex items-center gap-2 bg-white/15 text-white text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
@@ -229,16 +265,10 @@ export default function ProductsPage() {
             <SearchBar onSearch={handleSearch} />
           </div>
         </div>
-
-        <div className="absolute -bottom-px left-0 right-0 leading-0">
-          <svg className="block" viewBox="0 0 1440 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 40 C360 0 1080 0 1440 40 L1440 40 L0 40 Z" fill="#f9fafb" />
-          </svg>
-        </div>
       </section>
 
       {/* ══════════════ CONTENT ══════════════ */}
-      <div>
+      <div className="relative z-10">
         <div className="px-4 sm:px-6 lg:pl-0 lg:pr-8 py-5">
 
           {/* Mobile: category chips */}
@@ -255,6 +285,19 @@ export default function ProductsPage() {
               >
                 Todas
               </button>
+              <button
+                onClick={() =>
+                  setSelectedCategoryId(selectedCategoryId === RECHARGES_CATEGORY_ID ? null : RECHARGES_CATEGORY_ID)
+                }
+                className={`shrink-0 flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-full text-sm font-semibold border-2 transition whitespace-nowrap bg-white cursor-pointer ${
+                  selectedCategoryId === RECHARGES_CATEGORY_ID
+                    ? "border-[#014C92] text-[#014C92] bg-blue-50"
+                    : "border-gray-200 text-gray-600 hover:border-gray-300"
+                }`}
+              >
+                <Zap className="w-4 h-4" />
+                Recargas
+              </button>
               {categories.map((cat) => (
                 <button
                   key={cat.id}
@@ -267,11 +310,17 @@ export default function ProductsPage() {
                       : "border-gray-200 text-gray-600 hover:border-gray-300"
                   }`}
                 >
-                  <img
-                    src={cat.imageUrl}
-                    alt={cat.name}
-                    className="w-5 h-5 rounded-full object-cover"
-                  />
+                  {cat.imageUrl?.trim() ? (
+                    <img
+                      src={cat.imageUrl}
+                      alt={cat.name}
+                      className="w-5 h-5 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+                      <Package className="w-3 h-3 text-gray-400" />
+                    </span>
+                  )}
                   {cat.name}
                 </button>
               ))}
@@ -338,6 +387,28 @@ export default function ProductsPage() {
                         )}
                       </button>
                     </li>
+                    <li>
+                      <button
+                        onClick={() =>
+                          setSelectedCategoryId(
+                            selectedCategoryId === RECHARGES_CATEGORY_ID ? null : RECHARGES_CATEGORY_ID
+                          )
+                        }
+                        className={`cursor-pointer w-full flex items-center gap-3 px-4 py-3 transition hover:bg-gray-50 ${
+                          selectedCategoryId === RECHARGES_CATEGORY_ID
+                            ? "text-[#014C92] font-semibold bg-blue-50/70"
+                            : "text-gray-700"
+                        }`}
+                      >
+                        <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+                          <Zap className="w-4 h-4" />
+                        </span>
+                        <span className="flex-1 text-left text-sm">Recargas</span>
+                        {selectedCategoryId === RECHARGES_CATEGORY_ID && (
+                          <ChevronRight className="w-4 h-4 shrink-0" />
+                        )}
+                      </button>
+                    </li>
                     {categories.map((cat) => (
                       <li key={cat.id}>
                         <button
@@ -352,11 +423,17 @@ export default function ProductsPage() {
                               : "text-gray-700"
                           }`}
                         >
-                          <img
-                            src={cat.imageUrl}
-                            alt={cat.name}
-                            className="w-8 h-8 rounded-full object-cover shrink-0"
-                          />
+                          {cat.imageUrl?.trim() ? (
+                            <img
+                              src={cat.imageUrl}
+                              alt={cat.name}
+                              className="w-8 h-8 rounded-full object-cover shrink-0"
+                            />
+                          ) : (
+                            <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center shrink-0">
+                              <Package className="w-4 h-4 text-gray-400" />
+                            </span>
+                          )}
                           <span className="flex-1 text-left text-sm line-clamp-1">
                             {cat.name}
                           </span>
@@ -429,45 +506,58 @@ export default function ProductsPage() {
 
             {/* ══ MAIN CONTENT ══ */}
             <main className="flex-1 min-w-0">
-              <p className="text-xs text-gray-400 mb-3">
-                {products.length} productos encontrados
-              </p>
-
-              <InfiniteScroll
-                loading={loading}
-                hasMore={hasMore}
-                onLoadMore={() => {
-                  const nextPage = currentPage + 1;
-                  setCurrentPage(nextPage);
-                  loadProducts(nextPage);
-                }}
-                threshold={300}
-              >
-                {products.length === 0 && !loading ? (
-                  <div
-                    className="relative rounded-2xl overflow-hidden py-20 flex flex-col items-center justify-center text-center"
-                    style={{
-                      background:
-                        "linear-gradient(135deg, #014C92 0%, #1EA5BD 60%, #7c3aed 100%)",
-                    }}
-                  >
-                    <div className="absolute -top-10 -left-10 w-48 h-48 rounded-full bg-white/5 blur-2xl" />
-                    <ShoppingCart className="w-14 h-14 text-white/50 mb-4" />
-                    <h3 className="text-xl font-bold text-white mb-2">
-                      No hay productos disponibles
-                    </h3>
-                    <p className="text-white/70 text-sm">
-                      Intenta con otros filtros o busca en otra categoría.
-                    </p>
-                  </div>
-                ) : (
+              {selectedCategoryId === RECHARGES_CATEGORY_ID ? (
+                <>
+                  <p className="text-xs text-gray-400 mb-3">{RECHARGES.length} recargas encontradas</p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                    {products.map((product) => (
-                      <ConsumerProductCard key={product.id} product={product} />
+                    {RECHARGES.map((recharge) => (
+                      <RechargeProductCard key={recharge.id} recharge={recharge} />
                     ))}
                   </div>
-                )}
-              </InfiniteScroll>
+                </>
+              ) : (
+                <>
+                  <p className="text-xs text-gray-400 mb-3">
+                    {products.length} productos encontrados
+                  </p>
+
+                  <InfiniteScroll
+                    loading={loading}
+                    hasMore={hasMore}
+                    onLoadMore={() => {
+                      const nextPage = currentPage + 1;
+                      setCurrentPage(nextPage);
+                      loadProducts(nextPage);
+                    }}
+                    threshold={300}
+                  >
+                    {products.length === 0 && !loading ? (
+                      <div
+                        className="relative rounded-2xl overflow-hidden py-20 flex flex-col items-center justify-center text-center"
+                        style={{
+                          background:
+                            "linear-gradient(135deg, #014C92 0%, #1EA5BD 60%, #7c3aed 100%)",
+                        }}
+                      >
+                        <div className="absolute -top-10 -left-10 w-48 h-48 rounded-full bg-white/5 blur-2xl" />
+                        <ShoppingCart className="w-14 h-14 text-white/50 mb-4" />
+                        <h3 className="text-xl font-bold text-white mb-2">
+                          No hay productos disponibles
+                        </h3>
+                        <p className="text-white/70 text-sm">
+                          Intenta con otros filtros o busca en otra categoría.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                        {products.map((product) => (
+                          <ConsumerProductCard key={product.id} product={product} />
+                        ))}
+                      </div>
+                    )}
+                  </InfiniteScroll>
+                </>
+              )}
             </main>
           </div>
         </div>
